@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Counterfeit Tycoon</title>
+<link href="fonts/fonts.css?v=20260927c" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=20260927c">
+</head>
+<body>
+
+<div id="app">
+<div id="loading"><img src="assets/ui/splash.png" alt="Counterfeit Tycoon"><p id="loadMsg">Loading…</p></div>
+<header id="top">
+  <div class="brand"><img src="assets/icons/pstack.png" alt=""><span>COUNTERFEIT<br>TYCOON</span></div>
+  <div class="stat big"><img src="assets/icons/cash.png" alt=""><span id="cash">$0</span></div>
+  <div class="stat" title="Police heat. At 100% you get raided.">
+    <img src="assets/icons/heat.png" alt="">
+    <div class="meter"><div id="heatFill"></div></div><span id="heatTxt">0%</span>
+  </div>
+  <div class="stat" title="Power used / capacity"><img src="assets/icons/power.png" alt=""><span id="powerTxt">0/0</span></div>
+  <div id="inv"></div>
+  <button id="musicBtn" class="nav" title="Music on/off"><img id="musicIcon" src="assets/icons/music_on.png" alt="Music"></button>
+  <div class="tabs">
+    <button id="tabHideout" class="tab active">Hideout</button>
+    <button id="tabMarket" class="tab">Street Market</button>
+  </div>
+</header>
+
+<main id="layout">
+  <aside id="left">
+    <h2>Properties</h2>
+    <div id="props"></div>
+    <h2 id="storyTitle">Stories</h2>
+    <div id="building">
+      <img id="extImg" src="assets/ui/ext_1.png" alt="">
+      <div id="stories"></div>
+    </div>
+  </aside>
+
+  <section id="center">
+    <div id="hideoutView">
+      <div id="floorLabel">
+        <button id="propPrev" class="nav" title="Previous property"><img src="assets/icons/arrow_left.png" alt="&lt;"></button>
+        <button id="storyDown" class="nav" title="Story down"><img src="assets/icons/arrow_down.png" alt="down"></button>
+        <span id="floorName"></span>
+        <button id="storyUp" class="nav" title="Story up"><img src="assets/icons/arrow_up.png" alt="up"></button>
+        <button id="propNext" class="nav" title="Next property"><img src="assets/icons/arrow_right.png" alt="&gt;"></button>
+      </div>
+      <div id="canvasWrap">
+        <canvas id="cv"></canvas>
+        <div id="lockedOverlay" hidden>
+          <img src="assets/icons/lock.png" alt="">
+          <p id="lockedMsg"></p>
+          <button id="lockedBuy" class="btn gold"></button>
+        </div>
+        <div id="tip" hidden></div>
+      </div>
+      <div id="hint">Pick a machine on the right, then click the floor to place it. Right-click or Esc cancels. Keys 1–5 switch stories.</div>
+    </div>
+    <div id="marketView" hidden>
+      <div id="marketBanner"><img src="assets/ui/market_bg.png" alt=""><h2>THE STREET MARKET</h2><p>Move your product. Every sale draws a little heat.</p></div>
+      <div id="buyers"></div>
+    </div>
+  </section>
+
+  <aside id="right">
+    <h2>Build</h2>
+    <div id="tools">
+      <button id="toolDemolish" class="btn"><img src="assets/icons/trash.png" alt=""> Demolish (50% back)</button>
+    </div>
+    <div id="palette"></div>
+    <h2>Info</h2>
+    <div id="info"></div>
+    <div id="sysBtns"><button id="exportBtn" class="btn small gold">Export save</button> <button id="importBtn" class="btn small gold">Import save</button> <button id="resetBtn" class="btn small">Reset save</button></div>
+  </aside>
+</main>
+
+<div id="toasts"></div>
+<div id="offerModal" hidden><div class="card">
+  <div class="top"><img id="offerImg" src="" alt=""><div><h3 id="offerTitle"></h3><p id="offerText"></p></div></div>
+  <div id="offerRows"></div>
+  <div class="sum"><span id="offerPct"></span><span id="offerTotal"></span></div>
+  <div id="offerHeat"></div>
+  <div class="acts"><span></span><button id="offerDecline" class="btn">Decline</button><button id="offerAccept" class="btn gold">Sell everything</button></div>
+</div></div>
+<div id="importModal" hidden><div class="card">
+  <h3>IMPORT SAVE</h3>
+  <p>Paste an exported save string, or choose the exported .txt file. This replaces your current game.</p>
+  <textarea id="importText" spellcheck="false" placeholder="Paste base64 save here…"></textarea>
+  <input type="file" id="importFile" accept=".txt,text/plain" hidden>
+  <div id="importErr"></div>
+  <div class="acts"><button id="importPick" class="btn">Choose .txt file</button><span></span><button id="importCancel" class="btn">Cancel</button><button id="importLoad" class="btn gold">Load save</button></div>
+</div></div>
+<div id="modal" hidden><div class="card"><img id="modalImg" src="assets/icons/cop.png" alt=""><h3 id="modalTitle"></h3><p id="modalText"></p><button id="modalOk" class="btn gold">OK</button></div></div>
+
+</div>
+
+<script src="game.js?v=20260927c"></script>
+</body>
+</html>

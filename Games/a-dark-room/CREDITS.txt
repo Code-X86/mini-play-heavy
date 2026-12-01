@@ -1,0 +1,12 @@
+A Dark Room
+Author: Michael Townsend / Doublespeak Games and contributors
+Source: https://github.com/doublespeakgames/adarkroom
+Version: 1fada46 (downloaded 2026-10-02)
+License: MPL-2.0 (full text in LICENSE.md)
+
+Modifications for austin-code.com Mini Play:
+- index.html: jQuery is loaded from the bundled lib/jquery.min.js instead of ajax.googleapis.com (the original used the CDN with that same local file as fallback).
+- index.html: removed the Google Analytics (gtag.js) snippet.
+- Added preview.png (a screenshot of the game) and this CREDITS.txt.
+
+MPL-2.0: this folder is the complete source code of the game (unbuilt, as in the repository), including our two changes to index.html.

@@ -1,0 +1,27 @@
+Nazi Zombies: Portable (NZ:P)
+Authors: NZ:P Team (third-party asset artists are listed in ATTRIBUTIONS.txt)
+Source:
+- Project hub: https://github.com/nzp-team/nzportable
+- Engine (FTEQW fork): https://github.com/nzp-team/fteqw
+- Game code (QuakeC): https://github.com/nzp-team/quakec
+- Assets: https://github.com/nzp-team/assets
+- WebGL host: https://github.com/nzp-team/nzp-team.github.io (commit 7f04e06502422630f69295ecacca75072458ab13)
+Version: game data 2.0.0-indev+20260903020714 (version.txt in nzp/game.pk3); engine fteqw commit f68a2b547d2dc4bf6886b922baa1bff487cc5038.
+Release assets: https://github.com/nzp-team/fteqw/releases/download/bleeding-edge/pc-nzp-web.zip (ftewebgl.js and ftewebgl.wasm are identical to this release); game data and index.html from the WebGL host repository above (downloaded 2026-10-31)
+License:
+- Code (engine and QuakeC): GNU GPL version 2 (full text in LICENSE-GPL-2.0.txt)
+- Assets: Creative Commons Attribution-ShareAlike 4.0 (full text in LICENSE-CC-BY-SA-4.0.txt)
+- Third-party asset credits: ATTRIBUTIONS.txt
+The license and attribution files are copied unchanged from licenses/ inside nzp/game.pk3.
+Corresponding source for the GPL code is available at the repositories listed above.
+
+Modifications for austin-code.com Mini Play:
+- ftewebgl.js, ftewebgl.wasm, nzportable.ico, nzp/game.pk3 and nzp/progs.pk3 are unmodified.
+- default.fmf renamed default.fmf.txt (this server does not serve .fmf files); contents unchanged.
+- index.html: removed the external hits.sh hit-counter image.
+- index.html: removed the og:title, og:description, og:url and og:image meta tags (they pointed at nzp-team.github.io) and the data-react-helmet attribute on the theme-color meta tag.
+- index.html: page title changed from "NZ: Portable" to "Nazi Zombies: Portable".
+- index.html: Module.files now maps the in-engine paths to "default.fmf.txt?v=20261031a", "nzp/game.pk3?v=20261031a" and "nzp/progs.pk3?v=20261031a".
+- index.html: added Module.locateFile so the engine loads "ftewebgl.wasm?v=20261031a".
+- index.html: added ?v=20261031a to the ftewebgl.js script src and the favicon link.
+- Added preview.png (a screenshot of the main menu), the license files, ATTRIBUTIONS.txt and this CREDITS.txt.
