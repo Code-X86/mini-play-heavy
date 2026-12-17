@@ -192,6 +192,10 @@
             transition: transform 0.12s ease, background 0.15s ease;
         }
         #admin-hud-btn { color: #bfffb3; border-color: #9fd58a; }
+        #pill-crouch { color: #bfffb3; }
+        @media (max-width: 420px) and (pointer: coarse) {
+            .touch-btn { padding: 10px 9px; font-size: 11px; letter-spacing: .04em; }
+        }
 
         #menu-hud-btn:active, #admin-hud-btn:active {
             transform: scale(0.95);
@@ -946,6 +950,7 @@
                 <span class="hud-pill" id="pill-audio" hidden>60HZ: ON</span>
                 <span class="hud-pill" id="pill-mic">CAM MIC: OFF</span>
                 <span class="hud-pill" id="pill-gramophone">GRAMO: READY</span>
+                <span class="hud-pill" id="pill-crouch" hidden>CROUCHED</span>
                 <span class="hud-pill" id="pill-loading" hidden></span>
             </div>
         </div>
@@ -1045,6 +1050,7 @@
             </div>
             <div class="touch-row">
                 <button type="button" class="touch-btn crt-text" id="btn-touch-log">LOG</button>
+                <button type="button" class="touch-btn crt-text" id="btn-touch-crouch">CROUCH</button>
                 <button type="button" class="touch-btn crt-text" id="btn-touch-fire">TASER</button>
                 <button type="button" class="touch-btn crt-text" id="btn-touch-drink">DRINK</button>
             </div>
@@ -1085,7 +1091,7 @@
                         <span>NEW LAYOUT</span><strong>REGENERATE [G]</strong>
                     </button>
                 </div>
-                <p class="settings-help crt-text">WASD MOVE · SHIFT SPRINT · HOLD Q WATCH · HOLD R DOOR / INSPECT · W PUSH · HOLD E PICK UP / TRACK · R SURVEY ROOM TAGS · Z ZOOM · T TAPE INDEX · J FIELD LOG · N RELOAD PISTOL · B STOP TAPE · FILM 3 PROP TYPES TO KEEP ITEMS IF CAUGHT</p>
+                <p class="settings-help crt-text">WASD MOVE · SHIFT SPRINT · SPACE CROUCH · HOLD Q WATCH · HOLD R DOOR / INSPECT · W PUSH · HOLD E PICK UP / TRACK · R SURVEY ROOM TAGS · Z ZOOM · T TAPE INDEX · J FIELD LOG · N RELOAD PISTOL · B STOP TAPE · FILM 3 PROP TYPES TO KEEP ITEMS IF CAUGHT</p>
             </div>
         </div>
     </div>
@@ -1254,8 +1260,12 @@
             adminGodMode: false,
             adminNoclip: false,
             adminInstantRecharge: false,
+            crouching: false,
+            crouchAmount: 0,
+            crouchTouch: false,
+            crouchHintShown: false,
             noiseTutorialShown: false,
-            stats: { distance: 0, rewinds: 0, stuns: 0 },
+            stats: { distance: 0, rewinds: 0, stuns: 0, pistolHits: 0 },
             watchLookAmount: 0,
             health: 100,
             hydration: 100,
@@ -1319,6 +1329,7 @@
                 showToast(label + ' LOGGED' + (count < 3 ? ' // SURVEY ' + count + '/3' : ''));
                 speakPlayerLine(source === 'mark' ? 'first-mark' : 'found-sign');
             }
+            checkMilestones();
         }
 
         function lobbyBearing(x,z,yaw) {
@@ -1689,6 +1700,7 @@
             archive.heard.add(clip.id);
             saveTapeArchive();
             updateTapeArchiveUi();
+            checkMilestones();
             return true;
         }
 
@@ -1744,7 +1756,9 @@
                 ['LIFETIME RUNS', String(lifetime.runs)],
                 ['LIFETIME TIME', formatFieldClock(liveSeconds)],
                 ['LIFETIME DISTANCE', formatDistance(liveDistance)],
-                ['LIFETIME REWINDS', String(lifetime.totalRewinds)]
+                ['LIFETIME REWINDS', String(lifetime.totalRewinds)],
+                ['sep', ''],
+                ['MILESTONES', milestoneUnlocked.size + ' / ' + MILESTONES.length]
             ];
             body.textContent = '';
             for (const [label, value] of rows) {
@@ -1759,8 +1773,14 @@
             const note = document.createElement('div'); note.className = 'field-log-note';
             note.textContent = logged.length ? 'LOGGED ROOMS: ' + logged.join(' · ') : 'LOGGED ROOMS: NONE YET — HOLD R ON A PLAQUE OR WALL MARK';
             body.appendChild(note);
+            const unlockedMilestones = MILESTONES.filter(m => milestoneUnlocked.has(m.id));
+            if (unlockedMilestones.length) {
+                const unlockedNote = document.createElement('div'); unlockedNote.className = 'field-log-note';
+                unlockedNote.textContent = 'UNLOCKED: ' + unlockedMilestones.map(m => m.title).join(' · ');
+                body.appendChild(unlockedNote);
+            }
             const controls = document.createElement('div'); controls.className = 'field-log-note';
-            controls.textContent = 'WASD MOVE · SHIFT SPRINT (LOUD) · Q WATCH · R INSPECT · HOLD E TRACK · T TAPES · J LOG · B STOP TAPE';
+            controls.textContent = 'WASD MOVE · SHIFT SPRINT (LOUD) · SPACE CROUCH · Q WATCH · R INSPECT · HOLD E TRACK · T TAPES · J LOG · B STOP TAPE';
             body.appendChild(controls);
         }
         function setFieldLogOpen(open) {
@@ -1930,12 +1950,14 @@
         function adminCompleteSurvey() {
             surveyRoomTypes.forEach((type, index) => roomSurvey.entries.set('admin-' + index, type.label));
             adminNotice('SURVEY COMPLETE // WATCH SHOWS LOBBY BEARING');
+            checkMilestones();
             updateAdminStatus();
         }
         function adminHearAllTapes() {
             for (const clip of archive.tapes) archive.heard.add(clip.id);
             saveTapeArchive();
             updateTapeArchiveUi();
+            checkMilestones();
             adminNotice('TAPE ARCHIVE COMPLETE // ' + archive.heard.size + '/' + archive.tapes.length);
             updateAdminStatus();
         }
@@ -1992,6 +2014,69 @@
                     }
                 }
             }, true);
+        }
+
+        // ---- Milestones ----
+        const MILESTONES_KEY = 'level0.milestones.v1';
+        const MILESTONES = [
+            { id: 'first-tape', title: 'FIRST SIGNAL', test: (c) => c.tapesHeard >= 1 },
+            { id: 'ten-tapes', title: 'TAPE HOUND', test: (c) => c.tapesHeard >= 10 },
+            { id: 'archivist', title: 'ARCHIVIST', test: (c) => c.tapesHeard >= 25 },
+            { id: 'full-archive', title: 'FULL ARCHIVE', test: (c) => c.totalTapes > 0 && c.tapesHeard >= c.totalTapes },
+            { id: 'cartographer', title: 'CARTOGRAPHER', test: (c) => c.rooms >= 3 },
+            { id: 'tased', title: 'LIGHTNING IN A BOTTLE', test: (c) => c.stuns >= 1 },
+            { id: 'gunslinger', title: 'DIRECT HIT', test: (c) => c.pistolHits >= 1 },
+            { id: 'rewind', title: 'REWIND', test: (c) => c.rewinds >= 1 },
+            { id: 'long-shift', title: 'LONG SHIFT', test: (c) => c.seconds >= 300 },
+            { id: 'overtime', title: 'OVERTIME', test: (c) => c.seconds >= 600 },
+            { id: 'long-walk', title: 'LONG WALK', test: (c) => c.distance >= 500 }
+        ];
+        const milestoneUnlocked = new Set();
+        const milestoneToastQueue = [];
+        let milestoneToastTimer = null, milestoneLastSecond = -1;
+        (function loadMilestones() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(MILESTONES_KEY) || '[]');
+                if (Array.isArray(saved)) for (const id of saved) if (typeof id === 'string') milestoneUnlocked.add(id);
+            } catch (e) {}
+        })();
+        function saveMilestones() {
+            try { localStorage.setItem(MILESTONES_KEY, JSON.stringify([...milestoneUnlocked])); } catch (e) {}
+        }
+        function showNextMilestoneToast() {
+            milestoneToastTimer = null;
+            if (!milestoneToastQueue.length) return;
+            showToast('MILESTONE // ' + milestoneToastQueue.shift());
+            if (milestoneToastQueue.length) milestoneToastTimer = setTimeout(showNextMilestoneToast, 2100);
+        }
+        function scheduleMilestoneToasts(delay = 700) {
+            if (milestoneToastTimer || !milestoneToastQueue.length) return;
+            milestoneToastTimer = setTimeout(showNextMilestoneToast, delay);
+        }
+        function checkMilestones() {
+            const context = {
+                tapesHeard: archive.heard.size,
+                totalTapes: archive.tapes.length,
+                rooms: roomSurvey.entries.size,
+                stuns: state.stats.stuns,
+                pistolHits: state.stats.pistolHits || 0,
+                rewinds: state.stats.rewinds,
+                seconds: state.elapsedSeconds,
+                distance: lifetime.totalDistance + Math.max(0, (state.stats.distance || 0) - lifetimeCommittedDistance)
+            };
+            let unlockedNow = false;
+            for (const milestone of MILESTONES) {
+                if (milestoneUnlocked.has(milestone.id) || !milestone.test(context)) continue;
+                milestoneUnlocked.add(milestone.id);
+                milestoneToastQueue.push(milestone.title);
+                unlockedNow = true;
+            }
+            if (unlockedNow) {
+                saveMilestones();
+                soundEngine.playCue('milestone');
+                if (state.fieldLogOpen) updateFieldLog();
+                scheduleMilestoneToasts();
+            }
         }
 
         function stopArchiveTape() {
@@ -2210,6 +2295,7 @@
                     state.stats.rewinds++;
                     lifetime.totalRewinds++;
                     saveLifetime();
+                    checkMilestones();
                 }
                 tape.clips.clear();
                 resetTapeFocus();
@@ -2412,6 +2498,7 @@
             if (hitMonster) {
                 hitMonster.userData.stunnedUntil = state.elapsedSeconds + 5.5;
                 state.stats.stuns++;
+                checkMilestones();
                 hitMonster.userData.recoveryVoicePending = true;
                 hitMonster.userData.pendingSpeech = null;
                 hitMonster.userData.jumpRequested = false;
@@ -2510,6 +2597,8 @@
                 hitMonster.userData.jumpRequested = false;
                 hitMonster.position.x += (strikeX / strikeLen) * 0.75;
                 hitMonster.position.z += (strikeZ / strikeLen) * 0.75;
+                state.stats.pistolHits = (state.stats.pistolHits || 0) + 1;
+                checkMilestones();
                 soundEngine.playCue('pistolHit');
                 soundEngine.playRebarSound(hitMonster, 'stun');
                 showToast('DIRECT HIT // STAGGERED');
@@ -3047,6 +3136,17 @@
                     gain.gain.exponentialRampToValueAtTime(.0001,now+.65);
                     motor.connect(gain); gain.connect(this.masterGain);
                     motor.start(now); motor.stop(now+.66);
+                    return;
+                }
+                if (kind === 'milestone') {
+                    const ctx = this.ctx, now = ctx.currentTime;
+                    [523.25, 659.25, 783.99].forEach((freq, i) => {
+                        const t = now + i * .09;
+                        const osc = ctx.createOscillator(), g = ctx.createGain();
+                        osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, t);
+                        g.gain.setValueAtTime(.035, t); g.gain.exponentialRampToValueAtTime(.0001, t + .28);
+                        osc.connect(g); g.connect(this.masterGain); osc.start(t); osc.stop(t + .3);
+                    });
                     return;
                 }
                 if (kind === 'gunshot') {
@@ -7077,9 +7177,14 @@
             flushLifetimeProgress();
             lifetime.runs++;
             saveLifetime();
-            Object.assign(state.stats, { distance: 0, rewinds: 0, stuns: 0 });
+            Object.assign(state.stats, { distance: 0, rewinds: 0, stuns: 0, pistolHits: 0 });
             lifetimeCommittedDistance = 0;
             state.noiseTutorialShown = false;
+            state.crouching = false;
+            state.crouchAmount = 0;
+            state.crouchTouch = false;
+            state.crouchHintShown = false;
+            document.getElementById('btn-touch-crouch')?.classList.remove('active');
             endDoorCinematic();
             state.lostContactAt = 0;
             stopPlayerDialogue();
@@ -8571,6 +8676,12 @@
                 e.stopPropagation();
                 setFieldLogOpen(!state.fieldLogOpen);
             });
+            const btnTouchCrouch = document.getElementById('btn-touch-crouch');
+            if (btnTouchCrouch) btnTouchCrouch.addEventListener('click', (e) => {
+                e.stopPropagation();
+                state.crouchTouch = !state.crouchTouch;
+                btnTouchCrouch.classList.toggle('active', state.crouchTouch);
+            });
             const fieldLogClose = document.getElementById('field-log-close');
             if (fieldLogClose) fieldLogClose.addEventListener('click', (e) => {
                 e.stopPropagation();
@@ -8713,6 +8824,8 @@
                     if (archive.audio) stopArchiveTape();
                 } else if (code === 'KeyH') {
                     if (!e.repeat) drinkAlmondWater();
+                } else if (code === 'Space') {
+                    e.preventDefault();
                 }
             });
 
@@ -8989,11 +9102,27 @@
                 lifetimeFlushSecond = totalSecs;
                 flushLifetimeProgress();
             }
+            if (!state.menuOpen && totalSecs !== milestoneLastSecond) {
+                milestoneLastSecond = totalSecs;
+                checkMilestones();
+            }
             let nearestMonsterDistance = Infinity;
             for (const creature of rebarMonsters) {
                 if (!creature.parent) continue;
                 nearestMonsterDistance = Math.min(nearestMonsterDistance,
                     Math.hypot(creature.position.x - state.pos.x, creature.position.z - state.pos.z));
+            }
+            const crouchIntent = !state.menuOpen && !state.doorCinematic && (!!state.keys['Space'] || state.crouchTouch);
+            state.crouching = crouchIntent;
+            state.crouchAmount += ((state.crouching ? 1 : 0) - state.crouchAmount) * (1 - Math.exp(-dt * 12));
+            if (state.crouching && !state.crouchHintShown) {
+                state.crouchHintShown = true;
+                showToast('CROUCHED // QUIETER STEPS · LOW COVER');
+            }
+            const crouchPill = document.getElementById('pill-crouch');
+            if (crouchPill) {
+                const showCrouch = state.crouchAmount > .5;
+                if (crouchPill.hidden === showCrouch) crouchPill.hidden = !showCrouch;
             }
             let walkWeight = 0, sprinting = false, moving = false;
             updatePlayerWristArm(dt);
@@ -9018,7 +9147,7 @@
                 }
 
                 const isSprint = !!(state.keys['ShiftLeft'] || state.keys['ShiftRight']);
-                const speed = isSprint ? CONFIG.sprintSpeed : CONFIG.walkSpeed;
+                const speed = (isSprint && state.crouchAmount < 0.25 ? CONFIG.sprintSpeed : CONFIG.walkSpeed) * (1 - state.crouchAmount * 0.55);
 
                 const sinY = Math.sin(state.yaw);
                 const cosY = Math.cos(state.yaw);
@@ -9041,15 +9170,15 @@
                     walkWeight = Math.min(1,movingSpeed/CONFIG.sprintSpeed) * options.bob/100;
                     motionRig.stride += dt*movingSpeed*.62*Math.PI;
                     state.stepTimer += dt * movingSpeed * 0.62;
-                    state.pos.y = CONFIG.eyeHeight + Math.sin(state.stepTimer * Math.PI * 2) * .024 * options.bob / 100;
+                    state.pos.y = CONFIG.eyeHeight - 0.62 * state.crouchAmount + Math.sin(state.stepTimer * Math.PI * 2) * .024 * options.bob / 100 * (1 - state.crouchAmount * 0.45);
                     if (state.stepTimer >= 1.0) {
                         state.stepTimer -= 1.0;
                         soundEngine.playFootstep(sprinting);
-                        emitPlayerNoise(sprinting ? 9.5 : 3.2);
+                        emitPlayerNoise(sprinting ? 9.5 : (state.crouching ? 1.5 : 3.2));
                     }
                 } else {
                     soundEngine.footstepPending = false;
-                    state.pos.y += (CONFIG.eyeHeight - state.pos.y) * Math.min(1, dt * 10);
+                    state.pos.y += (CONFIG.eyeHeight - 0.62 * state.crouchAmount - state.pos.y) * Math.min(1, dt * 10);
                 }
 
 
