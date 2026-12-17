@@ -1279,7 +1279,7 @@
         let scene, camera, renderer, composer, crtPass;
         let ceilingBounce, levelGroup, flashlight, inspectLight, shadowLight;
         let playerArm, playerTaserArm, playerPistolArm, watchFaceTexture, watchFaceContext;
-        let pistolLight = null;
+        let pistolLight = null, casingFx = null;
         let watchLastSecond = -1;
         let watchLastGlitchBucket = -1;
         let watchLastDrawTime = -Infinity;
@@ -1451,7 +1451,7 @@
                     if (item.reloadUntil > state.elapsedSeconds) reloadingPistol = true;
                     else if (item.reloadUntil) {
                         item.reloadUntil = 0;
-                        item.ammo = item.magSize || 8;
+                        item.ammo = item.magSize || 15;
                         reloaded = true;
                     }
                 }
@@ -1924,7 +1924,7 @@
         function adminRefillAmmo() {
             const pistols = state.inventory.filter((item) => item && item.type === 'pistol');
             if (!pistols.length) { adminNotice('NO PISTOL IN INVENTORY'); return false; }
-            for (const pistol of pistols) { pistol.ammo = pistol.magSize || 8; pistol.reloadUntil = 0; pistol.nextShotAt = 0; }
+            for (const pistol of pistols) { pistol.ammo = pistol.magSize || 15; pistol.reloadUntil = 0; pistol.nextShotAt = 0; }
             updateSurvivalHud();
             adminNotice('PISTOL AMMO REFILLED');
             updateAdminStatus();
@@ -2370,7 +2370,7 @@
             }
         }
 
-        const bulletFx = { remaining: 0, duration: 0.07, lines: null };
+        const bulletFx = { remaining: 0, duration: 0.07, lines: null, impact: null, impactLife: 0, impactDuration: 0.12 };
         function showBulletTracer(end, hit) {
             if (!bulletFx.lines) {
                 const geometry = new THREE.BufferGeometry();
@@ -2379,6 +2379,12 @@
                 bulletFx.lines = new THREE.Line(geometry, material);
                 bulletFx.lines.frustumCulled = false;
                 scene.add(bulletFx.lines);
+            }
+            if (!bulletFx.impact) {
+                const mat = new THREE.MeshBasicMaterial({ color: 0xffdca8, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide });
+                bulletFx.impact = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
+                bulletFx.impact.frustumCulled = false;
+                scene.add(bulletFx.impact);
             }
             camera.updateMatrixWorld(true);
             const start = new THREE.Vector3(0.22, -0.16, -0.6);
@@ -2390,12 +2396,26 @@
             bulletFx.lines.material.color.setHex(hit ? 0xffd27a : 0xfff0c0);
             bulletFx.remaining = bulletFx.duration;
             bulletFx.lines.visible = true;
+            const impact = bulletFx.impact;
+            impact.position.copy(end);
+            impact.lookAt(camera.position);
+            impact.scale.setScalar(hit ? 0.26 : 0.17);
+            impact.material.color.setHex(hit ? 0xffc26a : 0xd8d2be);
+            impact.material.opacity = 0.95;
+            impact.visible = true;
+            bulletFx.impactLife = bulletFx.impactDuration;
         }
         function animateBulletFx(dt) {
-            if (!bulletFx.lines) return;
-            bulletFx.remaining = Math.max(0, bulletFx.remaining - dt);
-            if (bulletFx.remaining <= 0) { bulletFx.lines.visible = false; return; }
-            bulletFx.lines.material.opacity = Math.sqrt(bulletFx.remaining / bulletFx.duration);
+            if (bulletFx.lines) {
+                bulletFx.remaining = Math.max(0, bulletFx.remaining - dt);
+                if (bulletFx.remaining <= 0) bulletFx.lines.visible = false;
+                else bulletFx.lines.material.opacity = Math.sqrt(bulletFx.remaining / bulletFx.duration);
+            }
+            if (bulletFx.impact && bulletFx.impact.visible) {
+                bulletFx.impactLife = Math.max(0, bulletFx.impactLife - dt);
+                if (bulletFx.impactLife <= 0) bulletFx.impact.visible = false;
+                else bulletFx.impact.material.opacity = bulletFx.impactLife / bulletFx.impactDuration;
+            }
         }
 
         const discharge = { remaining:0, end:new THREE.Vector3(), start:new THREE.Vector3() };
@@ -2549,11 +2569,18 @@
             }
             if (motionRig.pistolDraw < .35 || !playerPistolArm?.userData?.device) return;
             item.ammo--;
-            item.nextShotAt = now + 0.28;
+            item.nextShotAt = now + 0.24;
             soundEngine.playCue('gunshot');
             motionRig.pistolKick = 1;
             motionRig.pistolFlash = 0.075;
             if (pistolLight) pistolLight.intensity = 2.6;
+            if (casingFx) {
+                casingFx.visible = true;
+                casingFx.position.set(0.36, -0.13, -0.48);
+                casingFx.userData.vel.set(0.85 + Math.random() * 0.2, 0.7 + Math.random() * 0.15, 0.22);
+                casingFx.userData.spin = 14 + Math.random() * 8;
+                casingFx.userData.life = 0.55;
+            }
             state.pitch = Math.min(1.35, state.pitch + 0.012);
             camera.updateMatrixWorld(true);
             interactionRaycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
@@ -2591,12 +2618,12 @@
             if (hitMonster) {
                 const strikeX = hitMonster.position.x - state.pos.x, strikeZ = hitMonster.position.z - state.pos.z;
                 const strikeLen = Math.hypot(strikeX, strikeZ) || 1;
-                hitMonster.userData.stunnedUntil = Math.max(hitMonster.userData.stunnedUntil || 0, now + 1.5);
+                hitMonster.userData.stunnedUntil = Math.max(hitMonster.userData.stunnedUntil || 0, now + 2.2);
                 hitMonster.userData.recoveryVoicePending = true;
                 hitMonster.userData.pendingSpeech = null;
                 hitMonster.userData.jumpRequested = false;
-                hitMonster.position.x += (strikeX / strikeLen) * 0.75;
-                hitMonster.position.z += (strikeZ / strikeLen) * 0.75;
+                hitMonster.position.x += (strikeX / strikeLen) * 0.95;
+                hitMonster.position.z += (strikeZ / strikeLen) * 0.95;
                 state.stats.pistolHits = (state.stats.pistolHits || 0) + 1;
                 checkMilestones();
                 soundEngine.playCue('pistolHit');
@@ -3163,6 +3190,10 @@
                     crack.type = 'square'; crack.frequency.setValueAtTime(190, now); crack.frequency.exponentialRampToValueAtTime(48, now + .13);
                     cg.gain.setValueAtTime(.22, now); cg.gain.exponentialRampToValueAtTime(.0001, now + .15);
                     crack.connect(cg); cg.connect(this.masterGain); crack.start(now); crack.stop(now + .16);
+                    const slideSnap = ctx.createOscillator(), sg = ctx.createGain();
+                    slideSnap.type = 'square'; slideSnap.frequency.setValueAtTime(1150, now + .055); slideSnap.frequency.exponentialRampToValueAtTime(260, now + .085);
+                    sg.gain.setValueAtTime(.055, now + .055); sg.gain.exponentialRampToValueAtTime(.0001, now + .095);
+                    slideSnap.connect(sg); sg.connect(this.masterGain); slideSnap.start(now + .055); slideSnap.stop(now + .1);
                     return;
                 }
                 if (kind === 'empty' || kind === 'reloadDone') {
@@ -7712,7 +7743,7 @@
             state.inventory[emptySlot] = type === 'taser'
                 ? { type: 'taser', rechargeAt: 0 }
                 : type === 'pistol'
-                    ? { type: 'pistol', ammo: 8, magSize: 8, reloadUntil: 0, nextShotAt: 0 }
+                    ? { type: 'pistol', ammo: 15, magSize: 15, reloadUntil: 0, nextShotAt: 0 }
                     : { type: 'water', count: 1 };
             updateSurvivalHud();
             const storedName = type === 'taser' ? 'TASER' : type === 'pistol' ? 'PISTOL' : 'ALMOND WATER';
@@ -8097,6 +8128,12 @@
             pistolLight = new THREE.PointLight(0xffc27a, 0, 5, 2);
             pistolLight.position.set(0.22, -0.08, -0.55);
             camera.add(pistolLight);
+            casingFx = new THREE.Mesh(new THREE.CylinderGeometry(0.0075, 0.0085, 0.028, 8),
+                new THREE.MeshStandardMaterial({ color: 0xd9ad52, roughness: .32, metalness: .86 }));
+            casingFx.rotation.z = Math.PI / 2;
+            casingFx.visible = false;
+            casingFx.userData = { vel: new THREE.Vector3(), spin: 0, life: 0 };
+            camera.add(casingFx);
             motionRig.bottle = makeBottle();
             motionRig.bottle.visible = false;
             const glove = new THREE.MeshStandardMaterial({color:0x272b25, roughness:.76, metalness:.22});
@@ -8233,6 +8270,8 @@
                     0.09 * hand.pistolKick
                 );
                 playerPistolArm.visible = !state.menuOpen && !state.doorCinematic && hand.pistolDraw > .02;
+                const slideMesh = playerPistolArm.userData.slide;
+                if (slideMesh) slideMesh.position.z = Math.max(0, Math.min(1.15, hand.pistolKick)) * 0.095;
                 const flash = playerPistolArm.userData.flash;
                 if (flash) {
                     flash.visible = hand.pistolFlash > 0 && !reloading;
@@ -8240,6 +8279,17 @@
                 }
                 if (pistolLight) pistolLight.intensity = hand.pistolFlash > 0 ? 2.4 : 0;
             } else if (pistolLight) pistolLight.intensity = 0;
+            if (casingFx && casingFx.visible) {
+                const casing = casingFx.userData;
+                casing.life -= dt;
+                if (casing.life <= 0) casingFx.visible = false;
+                else {
+                    casing.vel.y -= 4.2 * dt;
+                    casingFx.position.addScaledVector(casing.vel, dt);
+                    casingFx.rotation.x += casing.spin * dt;
+                    casingFx.rotation.z += casing.spin * 0.6 * dt;
+                }
+            }
         }
 
         function createPlayerTaserViewmodel() {
@@ -8375,14 +8425,15 @@
                 }
                 fctx.closePath(); fctx.fill();
                 const flashMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(flashCanvas), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
-                const flash = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.32), flashMat);
-                flash.position.set(0, 0.168, -0.6);
+                const flash = new THREE.Mesh(new THREE.PlaneGeometry(0.30, 0.30), flashMat);
+                flash.position.set(0, 0.192, -0.585);
                 flash.visible = false;
                 flash.renderOrder = 4;
                 pistol.add(flash);
                 root.userData.flash = flash;
+                root.userData.slide = pistol.userData.slide || null;
                 const muzzle = new THREE.Object3D();
-                muzzle.position.set(0, 0.168, -0.56);
+                muzzle.position.set(0, 0.192, -0.55);
                 pistol.add(muzzle);
                 root.userData.muzzle = muzzle;
             }
