@@ -474,6 +474,7 @@
             padding: 8px 10px; border-bottom: 1px solid #cad3a455; color: #cbdc9c;
             letter-spacing: .08em; font-size: 18px;
         }
+        #tape-index-progress { margin-left: auto; color: #ffd97a; font-size: 14px; letter-spacing: .04em; }
         #tape-index-close {
             background: none; border: 1px solid #cad3a466; color: #e9e4c8;
             font: inherit; font-size: 14px; padding: 1px 8px; cursor: pointer;
@@ -486,15 +487,46 @@
         .tape-index-row .num { color: #98a37a; width: 24px; flex: none; }
         .tape-index-row .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .tape-index-row .len { color: #98a37a; flex: none; font-size: 14px; }
+        .tape-index-row.heard .num { color: #9fd58a; }
+        .tape-index-row.heard .len { color: #bfffb3; }
         .tape-index-row:hover, .tape-index-row.sel { background: #cad3a426; color: #fff6cf; }
         .tape-index-row.playing .num { color: #ffd97a; }
         #tape-index-hint { padding: 6px 10px; border-top: 1px solid #cad3a455; color: #98a37a; font-size: 14px; }
+        #field-log {
+            position: fixed; top: 50%; left: max(18px, env(safe-area-inset-left)); transform: translateY(-50%);
+            width: min(88vw, 390px); max-height: min(76vh, 600px); display: flex; flex-direction: column;
+            background: #0c120ef2; border: 1px solid #cad3a4; border-left: 3px solid #cad3a4;
+            color: #e9e4c8; font: 17px/1.15 'VT323', monospace; pointer-events: auto;
+            box-shadow: 0 10px 34px #000a; text-shadow: 1px 1px #12130d;
+        }
+        #field-log[hidden], body.in-menu #field-log { display: none; }
+        #field-log-head {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            padding: 8px 10px; border-bottom: 1px solid #cad3a455; color: #cbdc9c;
+            letter-spacing: .08em; font-size: 18px;
+        }
+        #field-log-close {
+            background: none; border: 1px solid #cad3a466; color: #e9e4c8;
+            font: inherit; font-size: 14px; padding: 1px 8px; cursor: pointer;
+        }
+        #field-log-body { overflow-y: auto; padding: 8px 12px 10px; display: grid; gap: 3px; }
+        .field-log-row { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+        .field-log-row span:first-child { color: #98a37a; letter-spacing: .05em; }
+        .field-log-row b { color: #f1ebcf; font-weight: normal; text-align: right; }
+        .field-log-sep { height: 1px; background: #cad3a43d; margin: 5px 0; }
+        .field-log-note { color: #b9c198; font-size: 14px; line-height: 1.25; margin-top: 2px; }
+        #field-log-hint { padding: 6px 10px; border-top: 1px solid #cad3a455; color: #98a37a; font-size: 14px; }
         @media (max-width: 899px), (pointer: coarse) {
             #tape-index {
                 top: auto; bottom: max(228px, 29vh); right: 50%; transform: translateX(50%);
                 width: min(92vw, 420px); max-height: 42vh;
             }
             #tape-index-hint { display: none; }
+            #field-log {
+                top: auto; bottom: max(228px, 29vh); left: 50%; transform: translateX(-50%);
+                width: min(92vw, 420px); max-height: 42vh;
+            }
+            #field-log-hint { display: none; }
         }
 
         /* Toast Banner */
@@ -891,9 +923,14 @@
             <div id="archive-meter"><i></i></div>
         </section>
         <section id="tape-index" class="crt-text" aria-label="Tape index" hidden>
-            <div id="tape-index-head"><span>TAPE INDEX</span><button type="button" id="tape-index-close">CLOSE [T]</button></div>
+            <div id="tape-index-head"><span>TAPE INDEX</span><span id="tape-index-progress"></span><button type="button" id="tape-index-close">CLOSE [T]</button></div>
             <div id="tape-index-list" role="listbox" aria-label="Recordings"></div>
             <div id="tape-index-hint">↑ ↓ SELECT · ENTER PLAY · T CLOSE</div>
+        </section>
+        <section id="field-log" class="crt-text" aria-label="Field log" hidden>
+            <div id="field-log-head"><span>FIELD LOG</span><button type="button" id="field-log-close">CLOSE [J]</button></div>
+            <div id="field-log-body"></div>
+            <div id="field-log-hint">J / ESC CLOSE</div>
         </section>
         <div id="tape-focus" hidden><span></span><i></i></div>
         <div id="target-caption"></div>
@@ -929,6 +966,7 @@
                 <button type="button" class="touch-btn primary crt-text" id="btn-next-prop">NEXT PROP ▸</button>
             </div>
             <div class="touch-row">
+                <button type="button" class="touch-btn crt-text" id="btn-touch-log">LOG</button>
                 <button type="button" class="touch-btn crt-text" id="btn-touch-fire">TASER</button>
                 <button type="button" class="touch-btn crt-text" id="btn-touch-drink">DRINK</button>
             </div>
@@ -969,7 +1007,7 @@
                         <span>NEW LAYOUT</span><strong>REGENERATE [G]</strong>
                     </button>
                 </div>
-                <p class="settings-help crt-text">WASD MOVE · SHIFT SPRINT · HOLD Q WATCH · HOLD R DOOR / INSPECT · W PUSH · HOLD E PICK UP / TRACK · R SURVEY ROOM TAGS · Z ZOOM · T TAPE INDEX · B STOP TAPE · FILM 3 PROP TYPES TO KEEP ITEMS IF CAUGHT</p>
+                <p class="settings-help crt-text">WASD MOVE · SHIFT SPRINT · HOLD Q WATCH · HOLD R DOOR / INSPECT · W PUSH · HOLD E PICK UP / TRACK · R SURVEY ROOM TAGS · Z ZOOM · T TAPE INDEX · J FIELD LOG · B STOP TAPE · FILM 3 PROP TYPES TO KEEP ITEMS IF CAUGHT</p>
             </div>
         </div>
     </div>
@@ -1131,6 +1169,9 @@
             watchInspect: false,
             watchTouch: false,
             tapeIndexOpen: false,
+            fieldLogOpen: false,
+            noiseTutorialShown: false,
+            stats: { distance: 0, rewinds: 0, stuns: 0 },
             watchLookAmount: 0,
             health: 100,
             hydration: 100,
@@ -1502,13 +1543,131 @@
             meter: document.querySelector('#archive-meter i'),
             indexPanel: document.getElementById('tape-index'),
             indexList: document.getElementById('tape-index-list'),
-            rows: [], selected: 0
+            progress: document.getElementById('tape-index-progress'),
+            rows: [], selected: 0, heard: new Set(), headingBase: ''
         };
 
         function formatTapeDuration(seconds) {
             const total = Math.max(0, Math.round(Number(seconds) || 0));
             return Math.floor(total / 60) + ':' + String(total % 60).padStart(2, '0');
         }
+
+        const TAPE_ARCHIVE_KEY = 'level0.tapeArchive.v1';
+        function loadTapeArchive() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(TAPE_ARCHIVE_KEY) || '[]');
+                if (Array.isArray(saved)) for (const id of saved) if (typeof id === 'string') archive.heard.add(id);
+            } catch (e) {}
+        }
+        function saveTapeArchive() {
+            try { localStorage.setItem(TAPE_ARCHIVE_KEY, JSON.stringify([...archive.heard])); } catch (e) {}
+        }
+        function updateTapeArchiveUi() {
+            const total = archive.tapes.length;
+            if (archive.progress) archive.progress.textContent = archive.heard.size + ' / ' + total + ' HEARD';
+            archive.rows.forEach((row, i) => {
+                const clip = archive.tapes[i];
+                if (!clip) return;
+                const heard = archive.heard.has(clip.id);
+                row.classList.toggle('heard', heard);
+                const length = row.querySelector('.len');
+                if (length) length.textContent = formatTapeDuration(clip.duration) + (heard ? ' ✓' : '');
+            });
+        }
+        function markTapeHeard(clip) {
+            if (!clip || archive.heard.has(clip.id)) return false;
+            archive.heard.add(clip.id);
+            saveTapeArchive();
+            updateTapeArchiveUi();
+            return true;
+        }
+
+        // ---- Lifetime records & Field Log ----
+        const LIFETIME_KEY = 'level0.lifetime.v1';
+        const lifetime = { runs: 0, totalSeconds: 0, totalDistance: 0, totalRewinds: 0 };
+        (function loadLifetime() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(LIFETIME_KEY) || '{}');
+                for (const key of Object.keys(lifetime)) if (Number.isFinite(saved[key])) lifetime[key] = Math.max(0, saved[key]);
+            } catch (e) {}
+        })();
+        let lifetimeCommittedSeconds = 0, lifetimeCommittedDistance = 0, lifetimeFlushSecond = -1, fieldLogLastSecond = -1;
+        function saveLifetime() {
+            try { localStorage.setItem(LIFETIME_KEY, JSON.stringify(lifetime)); } catch (e) {}
+        }
+        function flushLifetimeProgress() {
+            const seconds = Math.max(0, state.elapsedSeconds - lifetimeCommittedSeconds);
+            const distance = Math.max(0, (state.stats?.distance || 0) - lifetimeCommittedDistance);
+            if (seconds > 0 || distance > 0) {
+                lifetime.totalSeconds += seconds;
+                lifetime.totalDistance += distance;
+                lifetimeCommittedSeconds = state.elapsedSeconds;
+                lifetimeCommittedDistance = state.stats?.distance || 0;
+                saveLifetime();
+            }
+        }
+        function formatFieldClock(seconds) {
+            const total = Math.max(0, Math.floor(seconds));
+            const hh = String(Math.floor(total / 3600)).padStart(2, '0');
+            const mm = String(Math.floor((total % 3600) / 60)).padStart(2, '0');
+            const ss = String(total % 60).padStart(2, '0');
+            return hh + ':' + mm + ':' + ss;
+        }
+        function formatDistance(meters) {
+            const value = Math.max(0, Number(meters) || 0);
+            return value >= 1000 ? (value / 1000).toFixed(2) + ' km' : Math.round(value) + ' m';
+        }
+        function updateFieldLog() {
+            const body = document.getElementById('field-log-body');
+            if (!body) return;
+            const logged = [...roomSurvey.entries.values()];
+            const liveSeconds = lifetime.totalSeconds + Math.max(0, state.elapsedSeconds - lifetimeCommittedSeconds);
+            const liveDistance = lifetime.totalDistance + Math.max(0, (state.stats.distance || 0) - lifetimeCommittedDistance);
+            const rows = [
+                ['SESSION TIME', formatFieldClock(state.elapsedSeconds)],
+                ['DISTANCE', formatDistance(state.stats.distance)],
+                ['TAPES HEARD', archive.heard.size + ' / ' + archive.tapes.length],
+                ['ROOMS SURVEYED', roomSurvey.entries.size + ' / 3'],
+                ['REWINDS', String(state.stats.rewinds)],
+                ['TASER STUNS', String(state.stats.stuns)],
+                ['sep', ''],
+                ['LIFETIME RUNS', String(lifetime.runs)],
+                ['LIFETIME TIME', formatFieldClock(liveSeconds)],
+                ['LIFETIME DISTANCE', formatDistance(liveDistance)],
+                ['LIFETIME REWINDS', String(lifetime.totalRewinds)]
+            ];
+            body.textContent = '';
+            for (const [label, value] of rows) {
+                if (label === 'sep') {
+                    const sep = document.createElement('div'); sep.className = 'field-log-sep'; body.appendChild(sep); continue;
+                }
+                const row = document.createElement('div'); row.className = 'field-log-row';
+                const a = document.createElement('span'); a.textContent = label;
+                const b = document.createElement('b'); b.textContent = value;
+                row.append(a, b); body.appendChild(row);
+            }
+            const note = document.createElement('div'); note.className = 'field-log-note';
+            note.textContent = logged.length ? 'LOGGED ROOMS: ' + logged.join(' · ') : 'LOGGED ROOMS: NONE YET — HOLD R ON A PLAQUE OR WALL MARK';
+            body.appendChild(note);
+            const controls = document.createElement('div'); controls.className = 'field-log-note';
+            controls.textContent = 'WASD MOVE · SHIFT SPRINT (LOUD) · Q WATCH · R INSPECT · HOLD E TRACK · T TAPES · J LOG · B STOP TAPE';
+            body.appendChild(controls);
+        }
+        function setFieldLogOpen(open) {
+            const panel = document.getElementById('field-log');
+            if (!panel) return;
+            const next = !!open && !state.menuOpen;
+            state.fieldLogOpen = next;
+            panel.hidden = !next;
+            if (next) {
+                setTapeIndexOpen(false);
+                for (const key in state.keys) state.keys[key] = false;
+                releaseInteractionHold();
+                updateFieldLog();
+            }
+        }
+        loadTapeArchive();
+        updateTapeArchiveUi();
 
         function stopArchiveTape() {
             if (archive.audio) {
@@ -1547,6 +1706,7 @@
                 archive.indexList.appendChild(row);
                 archive.rows.push(row);
             });
+            updateTapeArchiveUi();
         }
 
         function renderTapeIndexSelection() {
@@ -1566,10 +1726,12 @@
             state.tapeIndexOpen = next;
             archive.indexPanel.hidden = !next;
             if (next) {
+                setFieldLogOpen(false);
                 archive.selected = archive.index >= 0 ? archive.index : 0;
                 for (const key in state.keys) state.keys[key] = false;
                 releaseInteractionHold();
                 renderTapeIndexSelection();
+                updateTapeArchiveUi();
             }
         }
 
@@ -1605,17 +1767,23 @@
             const clip = archive.tapes[archive.index];
             const audio = archive.audio = new Audio('sounds/tapes/' + clip.id + '.mp3');
             archive.cues = clip.text.match(/[^.!?]+[.!?]*/g).map(line => line.trim()).filter(Boolean);
-            archive.heading.textContent = String(archive.index+1).padStart(2,'0') + ' / ' + String(total).padStart(2,'0') + '  ' + clip.title.toUpperCase() + '   ▸';
+            archive.headingBase = String(archive.index+1).padStart(2,'0') + ' / ' + String(total).padStart(2,'0') + '  ' + clip.title.toUpperCase();
+            archive.heading.textContent = archive.headingBase + '   ▸';
             archive.caption.textContent = '';
             archive.panel.hidden = false;
             deck.userData.tapeLamp.visible = true;
             renderTapeIndexSelection();
             audio.addEventListener('ended', () => {
                 if (archive.audio !== audio) return;
+                const firstHeard = markTapeHeard(clip);
+                const totalTapes = archive.tapes.length;
                 stopArchiveTape();
                 renderTapeIndexSelection();
-                showToast('END OF TAPE // HOLD E AT THE DECK FOR NEXT');
+                showToast(firstHeard
+                    ? (archive.heard.size >= totalTapes ? 'ARCHIVE COMPLETE // ALL ' + totalTapes + ' TAPES HEARD' : 'TAPE ARCHIVED ' + archive.heard.size + '/' + totalTapes + ' // HOLD E FOR NEXT')
+                    : 'END OF TAPE // HOLD E AT THE DECK FOR NEXT');
                 speakPlayerLine('tape');
+                if (state.fieldLogOpen) updateFieldLog();
             });
             function playbackFailed() {
                 if (archive.audio !== audio) return;
@@ -1644,6 +1812,10 @@
             const position = audio.duration > 0 ? Math.min(1,audio.currentTime/audio.duration) : 0;
             archive.meter.style.transform = 'scaleX(' + position + ')';
             const clip = archive.tapes[archive.index];
+            const elapsedClock = formatTapeDuration(audio.currentTime);
+            const lengthClock = formatTapeDuration(audio.duration > 0 ? audio.duration : clip.duration);
+            const heading = archive.headingBase + '  ' + elapsedClock + '/' + lengthClock;
+            if (archive.heading.textContent !== heading) archive.heading.textContent = heading;
             // Place sentence captions on the tape timeline using written line lengths.
             const offset = position * archive.cues.reduce((sum,line) => sum + line.length,0);
             let end = 0;
@@ -1709,6 +1881,9 @@
                 } else {
                     if (options.flicker !== 'OFF') glitchBurstTimer = options.flicker === 'REDUCED' ? .12 : .43;
                     soundEngine.playCue('rewind');
+                    state.stats.rewinds++;
+                    lifetime.totalRewinds++;
+                    saveLifetime();
                 }
                 tape.clips.clear();
                 resetTapeFocus();
@@ -1745,6 +1920,42 @@
                 if (ray.intersectBox(aimBounds, aimPoint) && ray.origin.distanceTo(aimPoint) < distance) return true;
             }
             return false;
+        }
+
+        // Sprinting and heavy steps make noise the rebar figure can investigate.
+        const noiseRay = new THREE.Ray();
+        function emitPlayerNoise(radius) {
+            if (state.menuOpen) return;
+            for (const creature of rebarMonsters) {
+                if (!creature.parent) continue;
+                const data = creature.userData;
+                const now = state.elapsedSeconds;
+                if (data.stunnedUntil > now) continue;
+                if (now < (data.noiseCooldownUntil || 0)) continue;
+                const p = creature.position;
+                const dx = state.pos.x - p.x, dz = state.pos.z - p.z;
+                const distance = Math.hypot(dx, dz);
+                if (distance > radius) continue;
+                let reach = radius;
+                if (distance > 0.001) {
+                    noiseRay.origin.set(p.x, p.y + 1.2, p.z);
+                    noiseRay.direction.set(dx, state.pos.y - (p.y + 1.2), dz).normalize();
+                    if (blockedByWall(noiseRay, distance)) reach *= 0.6;
+                }
+                if (distance > reach) continue;
+                data.noiseCooldownUntil = now + 2.2;
+                data.lastSeen.copy(state.pos);
+                data.huntTimer = 0;
+                if (now >= data.alertUntil) {
+                    data.alertUntil = now + 2.4;
+                    data.pauseUntil = 0;
+                    data.huntPath.length = 0;
+                }
+                if (!state.noiseTutorialShown) {
+                    state.noiseTutorialShown = true;
+                    showToast('IT HEARD YOUR FOOTSTEPS // SPRINTING IS LOUD');
+                }
+            }
         }
 
         const discharge = { remaining:0, end:new THREE.Vector3(), start:new THREE.Vector3() };
@@ -1846,6 +2057,7 @@
             ], 235);
             if (hitMonster) {
                 hitMonster.userData.stunnedUntil = state.elapsedSeconds + 5.5;
+                state.stats.stuns++;
                 hitMonster.userData.recoveryVoicePending = true;
                 hitMonster.userData.pendingSpeech = null;
                 hitMonster.userData.jumpRequested = false;
@@ -1931,6 +2143,7 @@
             document.body.classList.toggle('in-menu', open);
             if (open) {
                 setTapeIndexOpen(false);
+                setFieldLogOpen(false);
                 endDoorCinematic();
                 clearPlayerInput();
                 stopPlayerDialogue();
@@ -3378,6 +3591,40 @@
             materials.extinguisher = new THREE.MeshStandardMaterial({ color: 0x78271d, roughness: 0.5, metalness: 0.08 });
             materials.rebar = new THREE.MeshStandardMaterial({ color: 0x403b32, emissive: 0x100b06, emissiveIntensity: 0.18, roughness: 0.58, metalness: 0.74 });
             materials.lodFallback = new THREE.MeshLambertMaterial({ color: 0xa99969 });
+
+            // Procedural damp patches (floor) and water-streak decals (walls).
+            const stainCanvas = document.createElement('canvas');
+            stainCanvas.width = 128; stainCanvas.height = 128;
+            const sctx = stainCanvas.getContext('2d');
+            const sgrad = sctx.createRadialGradient(64, 64, 5, 64, 64, 62);
+            sgrad.addColorStop(0, 'rgba(26,22,10,0.78)');
+            sgrad.addColorStop(0.55, 'rgba(30,26,12,0.52)');
+            sgrad.addColorStop(1, 'rgba(20,18,10,0)');
+            sctx.fillStyle = sgrad; sctx.fillRect(0, 0, 128, 128);
+            for (let i = 0; i < 42; i++) {
+                const a = i * 2.399963, rr = 8 + (i * 37) % 50;
+                const px = 64 + Math.cos(a) * rr, py = 64 + Math.sin(a) * rr;
+                sctx.fillStyle = i % 3 ? 'rgba(14,12,6,0.25)' : 'rgba(70,64,36,0.16)';
+                sctx.beginPath(); sctx.arc(px, py, 1.4 + (i % 5) * 0.8, 0, Math.PI * 2); sctx.fill();
+            }
+            const stainTex = new THREE.CanvasTexture(stainCanvas);
+            materials.carpetStain = new THREE.MeshBasicMaterial({ map: stainTex, transparent: true, depthWrite: false, opacity: 0.7, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+
+            const wallStainCanvas = document.createElement('canvas');
+            wallStainCanvas.width = 128; wallStainCanvas.height = 256;
+            const wctx = wallStainCanvas.getContext('2d');
+            const wgrad = wctx.createLinearGradient(0, 0, 0, 84);
+            wgrad.addColorStop(0, 'rgba(30,24,12,0.65)'); wgrad.addColorStop(1, 'rgba(30,24,12,0)');
+            wctx.fillStyle = wgrad; wctx.fillRect(0, 0, 128, 84);
+            for (let i = 0; i < 20; i++) {
+                const x = 8 + (i * 29) % 112, w = 1.5 + (i % 4) * 1.6, len = 60 + (i * 53) % 185;
+                const g = wctx.createLinearGradient(0, 0, 0, len);
+                g.addColorStop(0, 'rgba(36,28,14,0.55)'); g.addColorStop(0.6, 'rgba(44,36,18,0.26)'); g.addColorStop(1, 'rgba(50,42,22,0)');
+                wctx.fillStyle = g; wctx.fillRect(x, 0, w, len);
+            }
+            const wallStainTex = new THREE.CanvasTexture(wallStainCanvas);
+            materials.wallStain = new THREE.MeshBasicMaterial({ map: wallStainTex, transparent: true, depthWrite: false, opacity: 0.6, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+            sharedGeos.dampStain = new THREE.PlaneGeometry(1, 1);
 
             sharedGeos.shard = new THREE.BoxGeometry(0.16, 0.028, 0.018);
             // Bake fixture spill once. Wrap the distances so adjacent carpet edges match.
@@ -6147,6 +6394,62 @@
             return geometry;
         }
 
+        function placeDampnessForChunk(startX, endX, startZ, endZ) {
+            if (!materials.carpetStain || !sharedGeos.dampStain) return;
+            const spacing = CONFIG.cellSize;
+            // Dark wet carpet patches on a few open floor cells.
+            for (let z = startZ; z < endZ; z++) {
+                for (let x = startX; x < endX; x++) {
+                    if (!isCellOpen(x, z)) continue;
+                    const roll = hashCell(x * 53 + 11, z * 71 - 37);
+                    if (roll > 0.085) continue;
+                    const world = cellToWorld(x, z);
+                    const patch = new THREE.Mesh(sharedGeos.dampStain, materials.carpetStain);
+                    patch.rotation.x = -Math.PI / 2;
+                    patch.rotation.z = hashCell(x + 7, z - 13) * Math.PI * 2;
+                    const sx = 1.5 + hashCell(x * 3 + 1, z * 5 - 2) * 1.7;
+                    const sy = 1.2 + hashCell(x * 7 - 4, z * 3 + 9) * 1.4;
+                    patch.scale.set(sx, sy, 1);
+                    patch.position.set(world.x + (hashCell(x + 41, z - 19) - .5) * 1.1, 0.013, world.z + (hashCell(x - 23, z + 29) - .5) * 1.1);
+                    patch.renderOrder = 1;
+                    levelGroup.add(patch);
+                    if (roll < 0.045) {
+                        const core = new THREE.Mesh(sharedGeos.dampStain, materials.carpetStain);
+                        core.rotation.x = -Math.PI / 2;
+                        core.rotation.z = patch.rotation.z + 1.3;
+                        core.scale.set(sx * .45, sy * .45, 1);
+                        core.position.set(patch.position.x + (hashCell(x + 3, z + 5) - .5) * .5, 0.014, patch.position.z + (hashCell(x - 4, z - 8) - .5) * .5);
+                        core.renderOrder = 1;
+                        levelGroup.add(core);
+                    }
+                }
+            }
+            // Dripping water stains running down from the ceiling line.
+            for (let z = startZ; z < endZ; z++) {
+                for (let x = startX; x < endX; x++) {
+                    if (!isCellOpen(x, z)) continue;
+                    const world = cellToWorld(x, z);
+                    for (const [dx, dz, ry] of [[0, -1, 0], [0, 1, Math.PI], [-1, 0, Math.PI / 2], [1, 0, -Math.PI / 2]]) {
+                        const nx = x + dx, nz = z + dz;
+                        if (isCellOpen(nx, nz)) continue;
+                        // Freestanding wall pillars are thinner than a full cell, so skip those faces.
+                        if (isCellOpen(nx, nz - 1) && isCellOpen(nx, nz + 1) && isCellOpen(nx - 1, nz) && isCellOpen(nx + 1, nz) &&
+                            !getRoomPlan(Math.floor(nx / 8), Math.floor(nz / 8))) continue;
+                        if (hashCell(x * 17 + dx * 91 + 5, z * 23 + dz * 73 - 11) > 0.035) continue;
+                        const half = spacing * 0.5;
+                        const w = 0.9 + hashCell(x + 31, z - 47) * 1.1;
+                        const h = 1.35 + hashCell(x - 13, z + 59) * 1.25;
+                        const stain = new THREE.Mesh(sharedGeos.dampStain, materials.wallStain);
+                        stain.scale.set(w, h, 1);
+                        stain.position.set(world.x + dx * (half - 0.012), CONFIG.wallHeight - h * 0.5 - 0.06, world.z + dz * (half - 0.012));
+                        stain.rotation.y = ry;
+                        stain.renderOrder = 1;
+                        levelGroup.add(stain);
+                    }
+                }
+            }
+        }
+
         function buildLevelChunk(chunkX, chunkZ, quality) {
             const key = `${chunkX},${chunkZ}`;
             const existing = generatedChunks.get(key);
@@ -6232,6 +6535,7 @@
                 if (quality > 0) dressWallBays(startX, endX, startZ, endZ);
                 if (quality > 0) spawnGameplayPickupsForChunk(startX, endX, startZ, endZ);
                 if (quality > 0) spawnSpecialRoomObjectsForChunk(startX, endX, startZ, endZ);
+                if (quality > 0) placeDampnessForChunk(startX, endX, startZ, endZ);
                 if (updatesNearbyShadowMap && renderer && renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = true;
                 generatedChunks.set(key, {
                     group: chunkGroup,
@@ -6282,6 +6586,12 @@
         }
 
         function generateBackroomsLevel() {
+            flushLifetimeProgress();
+            lifetime.runs++;
+            saveLifetime();
+            Object.assign(state.stats, { distance: 0, rewinds: 0, stuns: 0 });
+            lifetimeCommittedDistance = 0;
+            state.noiseTutorialShown = false;
             endDoorCinematic();
             state.lostContactAt = 0;
             stopPlayerDialogue();
@@ -6294,6 +6604,7 @@
             archive.defaultDeck = null;
             archive.index = -1;
             setTapeIndexOpen(false);
+            setFieldLogOpen(false);
             if (levelRoot) {
                 scene.remove(levelRoot);
                 disposeLevelGroup(levelRoot);
@@ -7638,6 +7949,16 @@
                 e.stopPropagation();
                 setTapeIndexOpen(false);
             });
+            const btnTouchLog = document.getElementById('btn-touch-log');
+            if (btnTouchLog) btnTouchLog.addEventListener('click', (e) => {
+                e.stopPropagation();
+                setFieldLogOpen(!state.fieldLogOpen);
+            });
+            const fieldLogClose = document.getElementById('field-log-close');
+            if (fieldLogClose) fieldLogClose.addEventListener('click', (e) => {
+                e.stopPropagation();
+                setFieldLogOpen(false);
+            });
 
             const btnTouchTorch = document.getElementById('btn-touch-torch');
             if (btnTouchTorch) {
@@ -7713,6 +8034,20 @@
                     if (!e.repeat) setTapeIndexOpen(true);
                     return;
                 }
+                if (state.fieldLogOpen) {
+                    if (code === 'KeyJ' || code === 'Escape') {
+                        e.preventDefault();
+                        if (!e.repeat) setFieldLogOpen(false);
+                    } else if (code === 'KeyB') {
+                        if (archive.audio) stopArchiveTape();
+                    }
+                    return;
+                }
+                if (code === 'KeyJ') {
+                    e.preventDefault();
+                    if (!e.repeat) setFieldLogOpen(true);
+                    return;
+                }
                 state.keys[code] = true;
 
                 if (code === 'Digit1' || code === 'Numpad1' || code === 'Digit2' || code === 'Numpad2' || code === 'Digit3' || code === 'Numpad3') {
@@ -7765,8 +8100,10 @@
                 if (locked && state.menuOpen) document.exitPointerLock();
                 else if (lost && !state.menuOpen) setMenuOpen(true);
             });
+            window.addEventListener('pagehide', flushLifetimeProgress);
+            window.addEventListener('beforeunload', flushLifetimeProgress);
             canvasEl.addEventListener('wheel', (event) => {
-                if (state.menuOpen || state.tapeIndexOpen || !event.deltaY) return;
+                if (state.menuOpen || state.tapeIndexOpen || state.fieldLogOpen || !event.deltaY) return;
                 event.preventDefault();
                 const slots = [-1, 0, 1, 2].filter(i => i === -1 || state.inventory[i]);
                 if (slots.length === 1) return;
@@ -7775,7 +8112,7 @@
                 else selectInventorySlot(next);
             }, { passive: false });
             canvasEl.addEventListener('mousedown', (e) => {
-                if (state.menuOpen || state.tapeIndexOpen || e.sourceCapabilities?.firesTouchEvents) return;
+                if (state.menuOpen || state.tapeIndexOpen || state.fieldLogOpen || e.sourceCapabilities?.firesTouchEvents) return;
                 if (e.button === 0 && document.pointerLockElement !== canvasEl && canvasEl.requestPointerLock) {
                     captureMouse();
                     return;
@@ -7790,7 +8127,7 @@
             });
 
             window.addEventListener('mousemove', (e) => {
-                if (state.menuOpen || state.tapeIndexOpen || state.doorCinematic || state.lookTouchId !== null || e.sourceCapabilities?.firesTouchEvents) return;
+                if (state.menuOpen || state.tapeIndexOpen || state.fieldLogOpen || state.doorCinematic || state.lookTouchId !== null || e.sourceCapabilities?.firesTouchEvents) return;
                 // Embedded browsers can deny pointer lock. Still allow free look inside the view.
                 if (document.pointerLockElement !== canvasEl && e.target !== canvasEl) return;
                 const sens = (state.zooming ? 0.0012 : 0.0024) * options.look / 100;
@@ -8002,6 +8339,14 @@
                 clockEl.textContent = clockText;
                 document.getElementById('inventory-bar').classList.toggle('quiet',totalSecs > 15);
             }
+            if (state.fieldLogOpen && totalSecs !== fieldLogLastSecond) {
+                fieldLogLastSecond = totalSecs;
+                updateFieldLog();
+            }
+            if (!state.menuOpen && totalSecs !== lifetimeFlushSecond && totalSecs % 5 === 0) {
+                lifetimeFlushSecond = totalSecs;
+                flushLifetimeProgress();
+            }
             let nearestMonsterDistance = Infinity;
             for (const creature of rebarMonsters) {
                 if (!creature.parent) continue;
@@ -8045,6 +8390,8 @@
                 resolvePlayerCollisions(state.pos);
 
                 const movingSpeed = Math.min(speed, Math.hypot(state.pos.x - oldX, state.pos.z - oldZ) / Math.max(dt,.001));
+                const traveledStep = Math.hypot(state.pos.x - oldX, state.pos.z - oldZ);
+                if (traveledStep > 0.0005) state.stats.distance += traveledStep;
 
                 sprinting = isSprint && movingSpeed > CONFIG.walkSpeed * 1.08;
                 moving = mag > .1 || movingSpeed > .25;
@@ -8056,6 +8403,7 @@
                     if (state.stepTimer >= 1.0) {
                         state.stepTimer -= 1.0;
                         soundEngine.playFootstep(sprinting);
+                        emitPlayerNoise(sprinting ? 9.5 : 3.2);
                     }
                 } else {
                     soundEngine.footstepPending = false;
