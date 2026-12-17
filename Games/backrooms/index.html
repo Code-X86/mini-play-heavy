@@ -303,6 +303,17 @@
             border-radius: 1px 1px 3px 3px; background: #b8a25b; transform: rotate(-9deg);
         }
         .inventory-slot[data-kind="water"] .slot-glyph { font-size: 0; }
+        .inventory-slot[data-kind="pistol"] .slot-glyph { font-size: 0; }
+        .inventory-slot[data-kind="pistol"] .slot-glyph::before {
+            content: ''; position: absolute; left: 2px; top: 5px; width: 19px; height: 6px;
+            border: 1px solid #b9c2c8; border-radius: 1px 2px 1px 1px;
+            background: linear-gradient(180deg, #aab4bb, #3d4449);
+        }
+        .inventory-slot[data-kind="pistol"] .slot-glyph::after {
+            content: ''; position: absolute; left: 10px; top: 11px; width: 6px; height: 9px;
+            border: 1px solid #8b959c; background: linear-gradient(180deg, #5b4632, #2f241b);
+            border-radius: 1px 1px 2px 2px; transform: rotate(-10deg);
+        }
         .inventory-slot[data-kind="water"] .slot-glyph::before {
             content: ''; position: absolute; left: 7px; top: 2px; width: 11px; height: 17px;
             border: 1px solid #b9d5c5; border-radius: 3px 3px 5px 5px;
@@ -979,6 +990,8 @@
                     <div class="admin-grid">
                         <button type="button" class="admin-btn" id="admin-recharge">RECHARGE TASER</button>
                         <button type="button" class="admin-btn" id="admin-give-taser">GIVE TASER</button>
+                        <button type="button" class="admin-btn" id="admin-give-pistol">GIVE PISTOL</button>
+                        <button type="button" class="admin-btn" id="admin-refill-ammo">REFILL AMMO</button>
                         <button type="button" class="admin-btn" id="admin-give-water">GIVE ALMOND WATER</button>
                         <button type="button" class="admin-btn" id="admin-heal">HEAL / HYDRATE</button>
                         <button type="button" class="admin-btn" id="admin-god">GOD MODE: OFF</button>
@@ -1008,7 +1021,7 @@
             <button type="button" class="inventory-slot" data-slot="0" aria-label="Empty item slot 1"><span class="slot-number">1</span><span class="slot-glyph">·</span><span class="slot-name">EMPTY</span><span class="slot-state"></span></button>
             <button type="button" class="inventory-slot" data-slot="1" aria-label="Empty item slot 2"><span class="slot-number">2</span><span class="slot-glyph">·</span><span class="slot-name">EMPTY</span><span class="slot-state"></span></button>
             <button type="button" class="inventory-slot" data-slot="2" aria-label="Empty item slot 3"><span class="slot-number">3</span><span class="slot-glyph">·</span><span class="slot-name">EMPTY</span><span class="slot-state"></span></button>
-            <div id="inventory-hint">E PICK UP / 1–3 SELECT / 0 STOW / C FIRE / H DRINK</div>
+            <div id="inventory-hint">E PICK UP / 1–3 SELECT / 0 STOW / C FIRE / N RELOAD / H DRINK</div>
         </div>
         <div id="toast-banner" class="crt-text"></div>
     </div>
@@ -1072,7 +1085,7 @@
                         <span>NEW LAYOUT</span><strong>REGENERATE [G]</strong>
                     </button>
                 </div>
-                <p class="settings-help crt-text">WASD MOVE · SHIFT SPRINT · HOLD Q WATCH · HOLD R DOOR / INSPECT · W PUSH · HOLD E PICK UP / TRACK · R SURVEY ROOM TAGS · Z ZOOM · T TAPE INDEX · J FIELD LOG · B STOP TAPE · FILM 3 PROP TYPES TO KEEP ITEMS IF CAUGHT</p>
+                <p class="settings-help crt-text">WASD MOVE · SHIFT SPRINT · HOLD Q WATCH · HOLD R DOOR / INSPECT · W PUSH · HOLD E PICK UP / TRACK · R SURVEY ROOM TAGS · Z ZOOM · T TAPE INDEX · J FIELD LOG · N RELOAD PISTOL · B STOP TAPE · FILM 3 PROP TYPES TO KEEP ITEMS IF CAUGHT</p>
             </div>
         </div>
     </div>
@@ -1083,6 +1096,7 @@
     <script src="images/wall_art.js"></script>
     <script src="images/rebar_monster.js"></script>
     <script src="images/taser_model.js"></script>
+    <script src="images/pistol_model.js"></script>
     <script src="images/room_furnishings.js"></script>
     <script>
         'use strict';
@@ -1254,7 +1268,8 @@
 
         let scene, camera, renderer, composer, crtPass;
         let ceilingBounce, levelGroup, flashlight, inspectLight, shadowLight;
-        let playerArm, playerTaserArm, watchFaceTexture, watchFaceContext;
+        let playerArm, playerTaserArm, playerPistolArm, watchFaceTexture, watchFaceContext;
+        let pistolLight = null;
         let watchLastSecond = -1;
         let watchLastGlitchBucket = -1;
         let watchLastDrawTime = -Infinity;
@@ -1359,9 +1374,12 @@
                 slot.classList.toggle('selected', state.selectedSlot === index);
                 slot.setAttribute('aria-pressed', state.selectedSlot === index ? 'true' : 'false');
                 const remaining = Math.max(0,(item?.rechargeAt || 0)-state.elapsedSeconds);
-                slot.style.setProperty('--charge', (100*(1-remaining/60))+'%');
-                slot.classList.toggle('recharging',remaining > 0);
-                slot.dataset.kind = item ? (item.type === 'taser' ? 'taser' : 'water') : '';
+                const reloadRemaining = item?.type === 'pistol' ? Math.max(0, (item.reloadUntil || 0) - state.elapsedSeconds) : 0;
+                const pistolReloading = reloadRemaining > 0;
+                const busy = item?.type === 'pistol' ? pistolReloading : remaining > 0;
+                slot.style.setProperty('--charge', (item?.type === 'pistol' ? 100 * (1 - reloadRemaining / 1.5) : 100 * (1 - remaining / 60)) + '%');
+                slot.classList.toggle('recharging', busy);
+                slot.dataset.kind = item ? item.type : '';
                 if (!item) {
                     glyph.textContent = '·';
                     name.textContent = 'EMPTY';
@@ -1374,6 +1392,11 @@
                         ? `CHG ${Math.ceil(item.rechargeAt - state.elapsedSeconds)}s`
                         : 'READY';
                     slot.setAttribute('aria-label', `Taser in slot ${index + 1}, ${status.textContent.toLowerCase()}`);
+                } else if (item.type === 'pistol') {
+                    glyph.textContent = '▸';
+                    name.textContent = 'PISTOL';
+                    status.textContent = pistolReloading ? `RELOAD ${Math.ceil(reloadRemaining)}s` : `AMMO ${item.ammo}/${item.magSize}`;
+                    slot.setAttribute('aria-label', `Pistol in slot ${index + 1}, ${item.ammo} of ${item.magSize} rounds, ${pistolReloading ? 'reloading' : 'ready'}`);
                 } else {
                     glyph.textContent = '◉';
                     name.textContent = 'ALMOND';
@@ -1381,6 +1404,8 @@
                     slot.setAttribute('aria-label', `Almond Water, ${item.count} bottles, in slot ${index + 1}`);
                 }
             });
+            const touchFire = document.getElementById('btn-touch-fire');
+            if (touchFire) touchFire.textContent = state.inventory[state.selectedSlot]?.type === 'pistol' ? 'PISTOL' : 'TASER';
 
         }
 
@@ -1391,6 +1416,7 @@
             updateSurvivalHud();
             const item = state.inventory[state.selectedSlot];
             if (item && item.type === 'taser') showToast('TASER EQUIPPED // CLICK OR C TO FIRE');
+            else if (item && item.type === 'pistol') showToast('PISTOL EQUIPPED // CLICK OR C TO FIRE · N RELOAD');
             else if (item && item.type === 'water') showToast('ALMOND WATER SELECTED // H TO DRINK');
             else if (state.selectedSlot >= 0) showToast('EMPTY SLOT');
         }
@@ -1402,24 +1428,38 @@
         }
 
         function updateInventoryTimers() {
-            let recharged = false, selectedTaserRecharged = false;
+            let recharged = false, selectedTaserRecharged = false, reloaded = false, reloadingPistol = false;
             for (let i = 0; i < state.inventory.length; i++) {
                 const item = state.inventory[i];
-                if (item && item.type === 'taser' && item.rechargeAt && item.rechargeAt <= state.elapsedSeconds) {
+                if (!item) continue;
+                if (item.type === 'taser' && item.rechargeAt && item.rechargeAt <= state.elapsedSeconds) {
                     item.rechargeAt = 0;
                     recharged = true;
                     if (i === state.selectedSlot) selectedTaserRecharged = true;
+                } else if (item.type === 'pistol') {
+                    if (item.reloadUntil > state.elapsedSeconds) reloadingPistol = true;
+                    else if (item.reloadUntil) {
+                        item.reloadUntil = 0;
+                        item.ammo = item.magSize || 8;
+                        reloaded = true;
+                    }
                 }
             }
-            if (!recharged && !state.inventory.some(item => item?.rechargeAt)) return;
+            const anyTimers = recharged || reloaded || reloadingPistol ||
+                state.inventory.some(item => item?.rechargeAt || (item?.type === 'pistol' && item.reloadUntil));
+            if (!anyTimers) return;
             const displaySecond = Math.floor(state.elapsedSeconds);
-            if (recharged || displaySecond !== lastInventoryHudSecond) {
+            if (recharged || reloaded || displaySecond !== lastInventoryHudSecond) {
                 lastInventoryHudSecond = displaySecond;
                 updateSurvivalHud();
             }
             if (recharged) {
                 showToast('TASER RECHARGED // READY');
                 if (selectedTaserRecharged) speakPlayerLine('ready');
+            }
+            if (reloaded) {
+                showToast('PISTOL RELOADED // READY');
+                soundEngine.playCue('reloadDone');
             }
         }
 
@@ -1752,7 +1792,13 @@
                 const longest = Math.max(...tasers.map((item) => Math.max(0, (item.rechargeAt || 0) - state.elapsedSeconds)));
                 taserText = longest <= 0 ? 'READY' : Math.ceil(longest) + 's';
             }
-            el.textContent = 'MONSTERS ' + rebarMonsters.length + ' · HP ' + Math.ceil(state.health) + '% · H2O ' + Math.round(state.hydration) + '% · TASER ' + taserText;
+            const pistols = state.inventory.filter((item) => item && item.type === 'pistol');
+            let pistolText = '';
+            if (pistols.length) {
+                const pistol = pistols[0];
+                pistolText = ' · PISTOL ' + (pistol.reloadUntil > state.elapsedSeconds ? 'RELOADING' : pistol.ammo + '/' + pistol.magSize);
+            }
+            el.textContent = 'MONSTERS ' + rebarMonsters.length + ' · HP ' + Math.ceil(state.health) + '% · H2O ' + Math.round(state.hydration) + '% · TASER ' + taserText + pistolText;
         }
         function syncAdminUi() {
             const hudBtn = document.getElementById('admin-hud-btn');
@@ -1855,6 +1901,15 @@
             updateAdminStatus();
             return true;
         }
+        function adminRefillAmmo() {
+            const pistols = state.inventory.filter((item) => item && item.type === 'pistol');
+            if (!pistols.length) { adminNotice('NO PISTOL IN INVENTORY'); return false; }
+            for (const pistol of pistols) { pistol.ammo = pistol.magSize || 8; pistol.reloadUntil = 0; pistol.nextShotAt = 0; }
+            updateSurvivalHud();
+            adminNotice('PISTOL AMMO REFILLED');
+            updateAdminStatus();
+            return true;
+        }
         function adminHeal() {
             state.health = 100;
             state.hydration = 100;
@@ -1891,6 +1946,8 @@
                 'admin-clear-monsters': adminClearMonsters,
                 'admin-recharge': () => adminRechargeTaser(false),
                 'admin-give-taser': () => { addInventoryItem('taser'); updateAdminStatus(); },
+                'admin-give-pistol': () => { addInventoryItem('pistol'); updateAdminStatus(); },
+                'admin-refill-ammo': () => adminRefillAmmo(),
                 'admin-give-water': () => { addInventoryItem('water'); updateAdminStatus(); },
                 'admin-heal': adminHeal,
                 'admin-god': () => { state.adminGodMode = !state.adminGodMode; syncAdminUi(); adminNotice('GOD MODE ' + (state.adminGodMode ? 'ON' : 'OFF')); },
@@ -2227,6 +2284,34 @@
             }
         }
 
+        const bulletFx = { remaining: 0, duration: 0.07, lines: null };
+        function showBulletTracer(end, hit) {
+            if (!bulletFx.lines) {
+                const geometry = new THREE.BufferGeometry();
+                geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+                const material = new THREE.LineBasicMaterial({ color: 0xffe4a8, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+                bulletFx.lines = new THREE.Line(geometry, material);
+                bulletFx.lines.frustumCulled = false;
+                scene.add(bulletFx.lines);
+            }
+            camera.updateMatrixWorld(true);
+            const start = new THREE.Vector3(0.22, -0.16, -0.6);
+            if (playerPistolArm?.userData?.muzzle) playerPistolArm.userData.muzzle.getWorldPosition(start);
+            const positions = bulletFx.lines.geometry.attributes.position;
+            positions.setXYZ(0, start.x, start.y, start.z);
+            positions.setXYZ(1, end.x, end.y, end.z);
+            positions.needsUpdate = true;
+            bulletFx.lines.material.color.setHex(hit ? 0xffd27a : 0xfff0c0);
+            bulletFx.remaining = bulletFx.duration;
+            bulletFx.lines.visible = true;
+        }
+        function animateBulletFx(dt) {
+            if (!bulletFx.lines) return;
+            bulletFx.remaining = Math.max(0, bulletFx.remaining - dt);
+            if (bulletFx.remaining <= 0) { bulletFx.lines.visible = false; return; }
+            bulletFx.lines.material.opacity = Math.sqrt(bulletFx.remaining / bulletFx.duration);
+        }
+
         const discharge = { remaining:0, end:new THREE.Vector3(), start:new THREE.Vector3() };
         function showDischarge(ray, length, hit) {
             if (!discharge.lines) {
@@ -2336,6 +2421,102 @@
             } else {
                 showToast('TASER FIRED // NO CONTACT');
             }
+            updateSurvivalHud();
+        }
+
+        function fireSelectedWeapon() {
+            const item = state.inventory[state.selectedSlot];
+            if (item && item.type === 'pistol') return firePlayerPistol();
+            return firePlayerTaser();
+        }
+
+        function startPistolReload(item) {
+            if (!item || item.type !== 'pistol') return;
+            if (item.reloadUntil > state.elapsedSeconds) return;
+            if (item.ammo >= item.magSize) { showToast('MAGAZINE FULL'); return; }
+            item.reloadUntil = state.elapsedSeconds + 1.5;
+            soundEngine.playCue('empty');
+            showToast('RELOADING PISTOL...');
+            updateSurvivalHud();
+        }
+
+        function firePlayerPistol() {
+            if (state.menuOpen || state.doorCinematic || state.watchInspect) return;
+            const item = state.inventory[state.selectedSlot];
+            if (motionRig.sip > 0) return;
+            if (!item || item.type !== 'pistol') {
+                showToast('SELECT A PISTOL SLOT');
+                return;
+            }
+            const now = state.elapsedSeconds;
+            if (item.reloadUntil > now) {
+                showToast('PISTOL RELOADING // ' + Math.ceil(item.reloadUntil - now) + 's');
+                return;
+            }
+            if (now < (item.nextShotAt || 0)) return;
+            if (item.ammo <= 0) {
+                soundEngine.playCue('empty');
+                showToast('MAG EMPTY // RELOADING');
+                startPistolReload(item);
+                return;
+            }
+            if (motionRig.pistolDraw < .35 || !playerPistolArm?.userData?.device) return;
+            item.ammo--;
+            item.nextShotAt = now + 0.28;
+            soundEngine.playCue('gunshot');
+            motionRig.pistolKick = 1;
+            motionRig.pistolFlash = 0.075;
+            if (pistolLight) pistolLight.intensity = 2.6;
+            state.pitch = Math.min(1.35, state.pitch + 0.012);
+            camera.updateMatrixWorld(true);
+            interactionRaycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+            const ray = interactionRaycaster.ray;
+            let hitMonster = null, closest = 40;
+            if (Math.abs(ray.direction.y) > .0001) {
+                const plane = ray.direction.y > 0 ? CONFIG.wallHeight : 0;
+                closest = Math.min(closest, (plane - ray.origin.y) / ray.direction.y);
+            }
+            for (const b of state.colliders) {
+                if ((!b.isWall && !b.isDoorCollider) || b.enabled === false) continue;
+                aimBounds.min.set(b.minX, 0, b.minZ);
+                aimBounds.max.set(b.maxX, CONFIG.wallHeight, b.maxZ);
+                if (ray.intersectBox(aimBounds, aimPoint)) closest = Math.min(closest, ray.origin.distanceTo(aimPoint));
+            }
+            for (const prop of lodObjects) {
+                if (!prop.visible || ray.distanceSqToPoint(prop.position) > 9 ||
+                    ray.origin.distanceToSquared(prop.position) > (closest + 3) ** 2) continue;
+                const cover = interactionRaycaster.intersectObject(prop.levels[0].object, true)[0];
+                if (cover) closest = Math.min(closest, cover.distance);
+            }
+            for (const monster of rebarMonsters) {
+                if (!monster.parent) continue;
+                const p = monster.position;
+                aimBounds.min.set(p.x - .48, p.y + .07, p.z - .48);
+                aimBounds.max.set(p.x + .48, p.y + 2.76, p.z + .48);
+                if (!ray.intersectBox(aimBounds, aimPoint)) continue;
+                const distance = ray.origin.distanceTo(aimPoint);
+                if (distance >= closest) continue;
+                hitMonster = monster;
+                closest = distance;
+            }
+            const hitPoint = ray.at(closest, new THREE.Vector3());
+            showBulletTracer(hitPoint, !!hitMonster);
+            if (hitMonster) {
+                const strikeX = hitMonster.position.x - state.pos.x, strikeZ = hitMonster.position.z - state.pos.z;
+                const strikeLen = Math.hypot(strikeX, strikeZ) || 1;
+                hitMonster.userData.stunnedUntil = Math.max(hitMonster.userData.stunnedUntil || 0, now + 1.5);
+                hitMonster.userData.recoveryVoicePending = true;
+                hitMonster.userData.pendingSpeech = null;
+                hitMonster.userData.jumpRequested = false;
+                hitMonster.position.x += (strikeX / strikeLen) * 0.75;
+                hitMonster.position.z += (strikeZ / strikeLen) * 0.75;
+                soundEngine.playCue('pistolHit');
+                soundEngine.playRebarSound(hitMonster, 'stun');
+                showToast('DIRECT HIT // STAGGERED');
+            } else {
+                showToast('PISTOL FIRED');
+            }
+            if (item.ammo <= 0) startPistolReload(item);
             updateSurvivalHud();
         }
 
@@ -2866,6 +3047,43 @@
                     gain.gain.exponentialRampToValueAtTime(.0001,now+.65);
                     motor.connect(gain); gain.connect(this.masterGain);
                     motor.start(now); motor.stop(now+.66);
+                    return;
+                }
+                if (kind === 'gunshot') {
+                    const ctx = this.ctx, now = ctx.currentTime;
+                    const length = Math.floor(ctx.sampleRate * .30);
+                    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 2.4);
+                    const noise = ctx.createBufferSource(); noise.buffer = buffer;
+                    const band = ctx.createBiquadFilter(); band.type = 'bandpass'; band.frequency.value = 950 + Math.random() * 250; band.Q.value = .55;
+                    const ng = ctx.createGain(); ng.gain.setValueAtTime(.5, now); ng.gain.exponentialRampToValueAtTime(.0001, now + .28);
+                    noise.connect(band); band.connect(ng); ng.connect(this.masterGain); noise.start(now);
+                    const crack = ctx.createOscillator(), cg = ctx.createGain();
+                    crack.type = 'square'; crack.frequency.setValueAtTime(190, now); crack.frequency.exponentialRampToValueAtTime(48, now + .13);
+                    cg.gain.setValueAtTime(.22, now); cg.gain.exponentialRampToValueAtTime(.0001, now + .15);
+                    crack.connect(cg); cg.connect(this.masterGain); crack.start(now); crack.stop(now + .16);
+                    return;
+                }
+                if (kind === 'empty' || kind === 'reloadDone') {
+                    const ctx = this.ctx, now = ctx.currentTime;
+                    const clicks = kind === 'reloadDone' ? [0, .12] : [0];
+                    clicks.forEach((offset, i) => {
+                        const t = now + offset;
+                        const osc = ctx.createOscillator(), g = ctx.createGain();
+                        osc.type = 'square'; osc.frequency.setValueAtTime(kind === 'reloadDone' ? 720 + i * 180 : 520, t);
+                        osc.frequency.exponentialRampToValueAtTime(180, t + .03);
+                        g.gain.setValueAtTime(kind === 'reloadDone' ? .05 : .035, t); g.gain.exponentialRampToValueAtTime(.0001, t + .05);
+                        osc.connect(g); g.connect(this.masterGain); osc.start(t); osc.stop(t + .06);
+                    });
+                    return;
+                }
+                if (kind === 'pistolHit') {
+                    const ctx = this.ctx, now = ctx.currentTime;
+                    const osc = ctx.createOscillator(), g = ctx.createGain();
+                    osc.type = 'triangle'; osc.frequency.setValueAtTime(640, now); osc.frequency.exponentialRampToValueAtTime(170, now + .14);
+                    g.gain.setValueAtTime(.16, now); g.gain.exponentialRampToValueAtTime(.0001, now + .18);
+                    osc.connect(g); g.connect(this.masterGain); osc.start(now); osc.stop(now + .19);
                     return;
                 }
                 const zap = kind === 'zap', hit = kind === 'hit';
@@ -6900,7 +7118,7 @@
             collectedPickupKeys.clear();
             tape.clips.clear();
             resetTapeFocus();
-            Object.assign(motionRig,{stride:0,weight:0,roll:0,sway:0,draw:0,kick:0,sip:0,water:0});
+            Object.assign(motionRig,{stride:0,weight:0,roll:0,sway:0,draw:0,kick:0,sip:0,water:0,pistolDraw:0,pistolKick:0,pistolFlash:0});
             state.health = 100;
             state.hydration = 100;
             resetBreathing();
@@ -7027,6 +7245,7 @@
             createOfficeTable(tableX, tableZ, -0.35, true);
             createAlmondWaterPickup(tableX - .38, tableZ - .14, 'lobby-water').position.y = .764;
             createTaserPickup(tableX + .16, tableZ + .06, 'lobby-taser').position.y += .764;
+            createPistolPickup(tableX + .02, tableZ + .27, 'lobby-pistol').position.y += .764;
             state.propViewpoints.push({
                 type: 'table',
                 label: 'Office Table',
@@ -7387,9 +7606,12 @@
             }
             state.inventory[emptySlot] = type === 'taser'
                 ? { type: 'taser', rechargeAt: 0 }
-                : { type: 'water', count: 1 };
+                : type === 'pistol'
+                    ? { type: 'pistol', ammo: 8, magSize: 8, reloadUntil: 0, nextShotAt: 0 }
+                    : { type: 'water', count: 1 };
             updateSurvivalHud();
-            showToast(`${type === 'taser' ? 'TASER' : 'ALMOND WATER'} STORED // SLOT ${emptySlot + 1}`);
+            const storedName = type === 'taser' ? 'TASER' : type === 'pistol' ? 'PISTOL' : 'ALMOND WATER';
+            showToast(`${storedName} STORED // SLOT ${emptySlot + 1}`);
             speakPlayerLine(type);
             return true;
         }
@@ -7426,6 +7648,24 @@
             pickup.position.set(x, .003 - bounds.min.y, z);
             return registerPickup(pickup, 'TASER', pickupKey, () => {
                 return addInventoryItem('taser');
+            });
+        }
+
+        function createPistolPickup(x, z, pickupKey) {
+            if (collectedPickupKeys.has(pickupKey)) return null;
+            const pickup = new THREE.Group();
+            pickup.name = 'floor Pistol pickup';
+            pickup.rotation.y = pickupKey === 'lobby-pistol' ? Math.PI / 2 - .35 : hashCell(x * 5 + 13, z * 7 - 11) * Math.PI * 2;
+            if (typeof window.createPistolModel === 'function') {
+                const model = window.createPistolModel(THREE);
+                model.scale.setScalar(.5);
+                model.rotation.z = Math.PI / 2;
+                pickup.add(model);
+            }
+            const bounds = new THREE.Box3().setFromObject(pickup);
+            pickup.position.set(x, .003 - bounds.min.y, z);
+            return registerPickup(pickup, 'PISTOL', pickupKey, () => {
+                return addInventoryItem('pistol');
             });
         }
 
@@ -7473,7 +7713,9 @@
                     const pickupKey = `${x},${z}`;
                     if (roll < 0.0035) {
                         createTaserPickup(pos.x, pos.z, `taser:${pickupKey}`);
-                    } else if (roll < 0.025) {
+                    } else if (roll < 0.0050) {
+                        createPistolPickup(pos.x, pos.z, `pistol:${pickupKey}`);
+                    } else if (roll < 0.027) {
                         createAlmondWaterPickup(pos.x, pos.z, `water:${pickupKey}`);
                     }
                 }
@@ -7746,6 +7988,10 @@
             scene.add(dustMotes);
             playerArm = createPlayerWristArm();
             playerTaserArm = createPlayerTaserViewmodel();
+            playerPistolArm = createPlayerPistolViewmodel();
+            pistolLight = new THREE.PointLight(0xffc27a, 0, 5, 2);
+            pistolLight.position.set(0.22, -0.08, -0.55);
+            camera.add(pistolLight);
             motionRig.bottle = makeBottle();
             motionRig.bottle.visible = false;
             const glove = new THREE.MeshStandardMaterial({color:0x272b25, roughness:.76, metalness:.22});
@@ -7800,7 +8046,7 @@
             renderer.shadowMap.needsUpdate = true;
         }
 
-        const motionRig = { stride: 0, weight: 0, roll: 0, sway: 0, draw: 0, kick: 0, sip: 0, bottle: null, water: 0 };
+        const motionRig = { stride: 0, weight: 0, roll: 0, sway: 0, draw: 0, kick: 0, sip: 0, bottle: null, water: 0, pistolDraw: 0, pistolKick: 0, pistolFlash: 0 };
         function updateCameraTransform() {
             camera.position.copy(state.pos);
             camera.rotation.y = state.yaw + state.watchLookAmount * 0.24;
@@ -7863,6 +8109,32 @@
                     +.013*rig.weight*Math.cos(rig.stride*2)-.49*low,.022*rig.kick);
                 playerTaserArm.visible = !state.menuOpen && !state.doorCinematic && rig.draw > .02;
             }
+            if (playerPistolArm) {
+                const equippedPistol = selectedItem?.type === 'pistol' && !hand.sip && !state.menuOpen && !state.doorCinematic && !state.watchInspect;
+                hand.pistolDraw += (Number(equippedPistol) - hand.pistolDraw) * (1 - Math.exp(-dt * 13));
+                hand.pistolKick *= Math.exp(-dt * 11);
+                hand.pistolFlash = Math.max(0, hand.pistolFlash - dt);
+                const reloading = equippedPistol && selectedItem.reloadUntil > state.elapsedSeconds;
+                const reloadDip = reloading ? Math.sin(Math.min(1, (selectedItem.reloadUntil - state.elapsedSeconds) / 1.5) * Math.PI) : 0;
+                const low = 1 - hand.pistolDraw;
+                playerPistolArm.rotation.set(
+                    -0.02 + hand.pistolKick * 0.24 - 0.42 * low + reloadDip * 0.38,
+                    0.02 + 0.035 * hand.sway,
+                    0.04 + 0.018 * hand.roll - 0.22 * low + reloadDip * 0.3
+                );
+                playerPistolArm.position.set(
+                    0.028 * hand.sway + reloadDip * 0.02,
+                    0.004 * Math.sin(state.elapsedSeconds * 2.2) + 0.012 * hand.weight * Math.cos(hand.stride * 2) - 0.42 * low - reloadDip * 0.1,
+                    0.09 * hand.pistolKick
+                );
+                playerPistolArm.visible = !state.menuOpen && !state.doorCinematic && hand.pistolDraw > .02;
+                const flash = playerPistolArm.userData.flash;
+                if (flash) {
+                    flash.visible = hand.pistolFlash > 0 && !reloading;
+                    if (flash.visible) flash.rotation.z = Math.random() * Math.PI * 2;
+                }
+                if (pistolLight) pistolLight.intensity = hand.pistolFlash > 0 ? 2.4 : 0;
+            } else if (pistolLight) pistolLight.intensity = 0;
         }
 
         function createPlayerTaserViewmodel() {
@@ -7934,6 +8206,80 @@
                     root.userData.chargeLamp = lamp;
                 }
                 root.add(taser);
+            }
+            return root;
+        }
+
+        function createPlayerPistolViewmodel() {
+            const root = new THREE.Group();
+            root.name = 'First person Pistol and partial arm';
+            root.visible = false;
+            camera.add(root);
+
+            const armShell = new THREE.MeshStandardMaterial({ color: 0x454a46, roughness: 0.48, metalness: 0.58 });
+            const cuffMetal = new THREE.MeshStandardMaterial({ color: 0x8b8d80, roughness: 0.38, metalness: 0.78 });
+            const glove = new THREE.MeshStandardMaterial({ color: 0x242824, roughness: 0.86, metalness: 0.12 });
+            const forearm = new THREE.Group();
+            forearm.position.set(0.46, -0.94, -0.86);
+            forearm.rotation.z = -0.12;
+            root.add(forearm);
+
+            const limb = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.145, 0.57, 12, 1), armShell);
+            limb.position.y = -0.11; limb.rotation.z = 0.05; forearm.add(limb);
+            for (const [y, radius] of [[0.14, 0.13], [-0.37, 0.15]]) {
+                const joint = new THREE.Mesh(new THREE.SphereGeometry(radius, 12, 8), armShell);
+                joint.scale.set(0.96, 0.58, 0.86); joint.position.y = y; forearm.add(joint);
+            }
+            const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.027, 8, 16), cuffMetal);
+            cuff.rotation.x = Math.PI / 2; cuff.position.set(-0.015, 0.145, 0); forearm.add(cuff);
+            const palm = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 8), glove);
+            palm.scale.set(0.95, 0.63, 0.72); palm.position.set(-0.01, 0.28, 0.31); forearm.add(palm);
+            for (let i = 0; i < 4; i++) {
+                const finger = new THREE.Mesh(new THREE.SphereGeometry(0.043, 10, 7), glove);
+                finger.scale.set(0.68, 1.0, 0.62);
+                finger.position.set(-0.075 + i * 0.045, 0.47 - i * 0.055, 0.40);
+                forearm.add(finger);
+            }
+            const thumb = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 7), glove);
+            thumb.scale.set(0.66, 0.8, 0.62); thumb.position.set(0.11, 0.33, 0.36); forearm.add(thumb);
+
+            if (typeof window.createPistolModel === 'function') {
+                const pistol = window.createPistolModel(THREE);
+                pistol.name = 'Held Pistol';
+                root.userData.device = pistol;
+                pistol.position.set(0.33, -0.255, -0.62);
+                pistol.rotation.set(-0.03, 0.30, -0.03);
+                pistol.scale.multiplyScalar(0.72);
+                pistol.traverse(part => { part.castShadow = false; });
+                root.add(pistol);
+
+                const flashCanvas = document.createElement('canvas');
+                flashCanvas.width = 64; flashCanvas.height = 64;
+                const fctx = flashCanvas.getContext('2d');
+                const grad = fctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+                grad.addColorStop(0, 'rgba(255,250,220,1)');
+                grad.addColorStop(0.3, 'rgba(255,210,120,0.95)');
+                grad.addColorStop(0.65, 'rgba(255,140,50,0.45)');
+                grad.addColorStop(1, 'rgba(255,100,20,0)');
+                fctx.fillStyle = grad;
+                fctx.beginPath();
+                for (let i = 0; i < 16; i++) {
+                    const a = i * Math.PI / 8, r = i % 2 ? 10 : 31;
+                    const px = 32 + Math.cos(a) * r, py = 32 + Math.sin(a) * r;
+                    if (i === 0) fctx.moveTo(px, py); else fctx.lineTo(px, py);
+                }
+                fctx.closePath(); fctx.fill();
+                const flashMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(flashCanvas), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+                const flash = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.32), flashMat);
+                flash.position.set(0, 0.168, -0.6);
+                flash.visible = false;
+                flash.renderOrder = 4;
+                pistol.add(flash);
+                root.userData.flash = flash;
+                const muzzle = new THREE.Object3D();
+                muzzle.position.set(0, 0.168, -0.56);
+                pistol.add(muzzle);
+                root.userData.muzzle = muzzle;
             }
             return root;
         }
@@ -8250,7 +8596,7 @@
             const btnTouchFire = document.getElementById('btn-touch-fire');
             if (btnTouchFire) btnTouchFire.addEventListener('click', (e) => {
                 e.stopPropagation();
-                firePlayerTaser();
+                fireSelectedWeapon();
             });
             const btnTouchDrink = document.getElementById('btn-touch-drink');
             if (btnTouchDrink) btnTouchDrink.addEventListener('click', (e) => {
@@ -8356,7 +8702,13 @@
                 } else if (code === 'KeyZ') {
                     toggleZoom(true);
                 } else if (code === 'KeyC') {
-                    if (!e.repeat) firePlayerTaser();
+                    if (!e.repeat) fireSelectedWeapon();
+                } else if (code === 'KeyN') {
+                    if (!e.repeat) {
+                        const heldItem = state.inventory[state.selectedSlot];
+                        if (heldItem && heldItem.type === 'pistol') startPistolReload(heldItem);
+                        else showToast('NO PISTOL EQUIPPED');
+                    }
                 } else if (code === 'KeyB') {
                     if (archive.audio) stopArchiveTape();
                 } else if (code === 'KeyH') {
@@ -8404,7 +8756,8 @@
                 }
                 soundEngine.init();
                 if (e.button === 2) toggleZoom(true);
-                if (e.button === 0 && state.inventory[state.selectedSlot]?.type === 'taser') firePlayerTaser();
+                const heldWeapon = state.inventory[state.selectedSlot];
+                if (e.button === 0 && heldWeapon && (heldWeapon.type === 'taser' || heldWeapon.type === 'pistol')) fireSelectedWeapon();
             });
 
             window.addEventListener('mouseup', (e) => {
@@ -8721,6 +9074,7 @@
 
             updateCameraTransform();
             animateDischarge(dt);
+            animateBulletFx(dt);
             updateAnomalyTVs(dt);
             updateInteraction(dt);
             updateTape(dt);
