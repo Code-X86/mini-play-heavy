@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rebar Figure Preview</title>
+  <style>
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #11110f; color: #c8c4b2; font: 15px monospace; }
+    canvas { display: block; }
+    #label { position: fixed; left: 18px; top: 14px; letter-spacing: .13em; text-shadow: 0 0 8px #bbb; pointer-events: none; }
+    #mode-note { position: fixed; right: 16px; top: 14px; opacity: .8; text-align: right; pointer-events: none; }
+    #controls { position: fixed; left: 50%; bottom: 20px; display: flex; gap: 8px; transform: translateX(-50%); padding: 8px; background: #0a0a09cc; }
+    button { border: 1px solid #77715e; padding: 8px 15px; color: #d9d4c1; background: #201f1b; font: inherit; cursor: pointer; }
+    button.active { color: #fff2c2; background: #4a4431; border-color: #d6c58c; }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="rebar_monster.js"></script>
+</head>
+<body>
+  <div id="label">LEVEL 0 // REBAR FIGURE</div>
+  <div id="mode-note">CHASING // OBSTACLE COURSE</div>
+  <div id="controls">
+    <button data-mode="idle">IDLE</button>
+    <button data-mode="roaming">ROAMING</button>
+    <button class="active" data-mode="chasing">CHASING</button>
+  </div>
+  <script>
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x11110f);
+    scene.fog = new THREE.Fog(0x11110f, 12, 34);
+    const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, .1, 48);
+    // Keep the preview camera inside the corridor so the near side wall
+    // frames the shot instead of crossing in front of the running creature.
+    camera.position.set(0, 3.15, 18.2);
+    camera.lookAt(0, 1.25, 3.8);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    document.body.appendChild(renderer.domElement);
+
+    scene.add(new THREE.HemisphereLight(0xc8c7b9, 0x1b1915, 1.05));
+    const key = new THREE.SpotLight(0xffdfb2, 2.5, 26, Math.PI / 4, .5, 1.3);
+    key.position.set(-3, 7, 13);
+    key.target.position.set(0, 0, 3);
+    key.castShadow = true;
+    key.shadow.mapSize.set(1024, 1024);
+    scene.add(key, key.target);
+    const rim = new THREE.PointLight(0x9bb6a4, 1.1, 16);
+    rim.position.set(3, 3, -4);
+    scene.add(rim);
+
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x8a805b, roughness: .96 });
+    const wallTrim = new THREE.MeshStandardMaterial({ color: 0x514a34, roughness: .82 });
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0x353127, roughness: .96 });
+    const steel = new THREE.MeshStandardMaterial({ color: 0x4d5048, roughness: .56, metalness: .5 });
+    const boxMat = new THREE.MeshStandardMaterial({ color: 0x756347, roughness: .94 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x26241f, roughness: .85 });
+    const fluorescent = new THREE.MeshStandardMaterial({ color: 0xd7d0ad, emissive: 0xf5d997, emissiveIntensity: 1.15, roughness: .45 });
+    const wood = new THREE.MeshStandardMaterial({ color: 0x513e2a, roughness: .82 });
+    const makeBox = (w, h, d, x, y, z, material, parent = scene) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      parent.add(mesh);
+      return mesh;
+    };
+
+    // Long, low-ceiling corridor with a clear run path around clutter.
+    makeBox(5.2, .12, 44, 0, -.08, 3, floorMat);
+    makeBox(.24, 4.8, 44, -2.62, 2.32, 3, wallMat);
+    makeBox(.24, 4.8, 44, 2.62, 2.32, 3, wallMat);
+    makeBox(5.2, .15, 44, 0, 4.82, 3, dark);
+    for (const x of [-2.48, 2.48]) makeBox(.045, .16, 44, x, .08, 3, wallTrim);
+    for (let z = -13; z <= 19; z += 4) {
+      makeBox(.88, .055, .24, 0, 4.70, z, fluorescent);
+      if (z % 8 === 3) {
+        const lamp = new THREE.PointLight(0xffd99a, .33, 8);
+        lamp.position.set(0, 4.42, z);
+        scene.add(lamp);
+      }
+    }
+    for (let z = -15; z <= 23; z += 2) {
+      makeBox(.025, 3.5, .025, -2.48, 1.78, z, wallTrim);
+      makeBox(.025, 3.5, .025, 2.48, 1.78, z, wallTrim);
+    }
+
+    // Clutter is placed in alternating piles so the creature must weave and
+    // reposition its feet instead of running through a clear showcase lane.
+    const pile = (x, z, count, sx = 1) => {
+      for (let i = 0; i < count; i++) {
+        const row = i % 2;
+        const tier = Math.floor(i / 2);
+        const w = .62 + (i % 3) * .12;
+        const h = .52 + (i % 2) * .12;
+        makeBox(w, h, .62, x + (row ? .22 : -.12), h * .5 + tier * .44, z + tier * .10, i % 3 ? boxMat : wood);
+        makeBox(w * .72, .025, .64, x + (row ? .22 : -.12), h + tier * .44, z + tier * .10, dark);
+      }
+      makeBox(.72 * sx, .06, .68, x, .03, z, wood);
+    };
+    pile(-.95, .0, 4, 1.15);
+    pile(-.92, 5.1, 3, 1.1);
+    pile(.82, 9.7, 5, 1.25);
+    pile(.92, 14.0, 4, 1.1);
+
+    // A tipped service trolley and a copier make varied obstacles in the hall.
+    const trolley = new THREE.Group();
+    trolley.position.set(.92, .08, 4.95);
+    trolley.rotation.z = -.18;
+    scene.add(trolley);
+    makeBox(.92, .08, .75, 0, .48, 0, steel, trolley);
+    for (const x of [-.39, .39]) for (const z of [-.28, .28]) {
+      const post = makeBox(.055, .9, .055, x, .42, z, steel, trolley);
+      post.rotation.x = z * .32;
+    }
+    makeBox(.86, .07, .68, 0, .85, 0, steel, trolley);
+    makeBox(.56, .5, .5, -1.0, .25, 9.45, dark);
+    makeBox(.60, .08, .56, -1.0, .54, 9.45, steel);
+    makeBox(.48, .20, .035, -1.0, .30, 9.73, wallTrim);
+    for (const x of [-1.24, -.76]) {
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, .08, 12), dark);
+      wheel.rotation.z = Math.PI / 2;
+      wheel.position.set(x, .10, 9.45);
+      wheel.castShadow = true;
+      scene.add(wheel);
+    }
+    // A loose pipe and a slumped cable bundle break up the floor silhouettes.
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, 1.55, 12), steel);
+    pipe.rotation.z = Math.PI / 2;
+    pipe.position.set(-.1, .09, 7.25);
+    pipe.castShadow = true;
+    scene.add(pipe);
+    for (let i = 0; i < 4; i++) {
+      const cable = new THREE.Mesh(new THREE.TorusGeometry(.18 + i * .035, .018, 5, 18), dark);
+      cable.rotation.x = Math.PI / 2;
+      cable.position.set(.10 + (i % 2) * .10, .045 + i * .012, 12.35);
+      scene.add(cable);
+    }
+
+    const rebar = new THREE.MeshStandardMaterial({ color: 0x302d28, roughness: .76, metalness: .8 });
+    const creature = window.createRebarMonsterModel(0, -6.8, 0, rebar);
+    scene.add(creature);
+    let mode = 'chasing';
+    const modeNotes = {
+      idle: 'IDLE // HEAD AND UPPER BODY JERKS; LEGS REST',
+      roaming: 'ROAMING // BENT-KNEE WALK AND SCANNING',
+      chasing: 'CHASING // RUNS FAST; LEAPS THE OBSTACLES'
+    };
+    document.querySelectorAll('#controls button').forEach((button) => {
+      button.addEventListener('click', () => {
+        mode = button.dataset.mode;
+        document.querySelectorAll('#controls button').forEach((item) => item.classList.toggle('active', item === button));
+        document.getElementById('mode-note').textContent = modeNotes[mode];
+      });
+    });
+
+    const route = [
+      { z: -7, x: 0 }, { z: -1.4, x: -.95 }, { z: 1.55, x: -.95 },
+      { z: 3.1, x: .92 }, { z: 6.5, x: .92 }, { z: 7.4, x: -1.0 },
+      { z: 10.2, x: -1.0 }, { z: 11.0, x: .92 }, { z: 15, x: .92 }
+    ];
+    const jumpObstacles = [0, 4.95, 9.45, 14.0];
+    function routeX(z) {
+      for (let i = 0; i < route.length - 1; i++) {
+        const a = route[i], b = route[i + 1];
+        if (z <= b.z) {
+          const t = Math.max(0, Math.min(1, (z - a.z) / (b.z - a.z)));
+          const smooth = t * t * (3 - 2 * t);
+          return a.x + (b.x - a.x) * smooth;
+        }
+      }
+      return route[route.length - 1].x;
+    }
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    function animateObstacleRun(dt) {
+      window.animateRebarMonsterModel(creature, dt, 'chasing');
+      const data = creature.userData;
+      const z = creature.position.z;
+      const nextX = routeX(z);
+      const priorX = routeX(z - .3);
+      const upcomingX = routeX(z + .45);
+      const steering = clamp(nextX - creature.position.x, -1, 1);
+      const curve = clamp((upcomingX - priorX) * 1.25, -1, 1);
+      creature.position.x += (nextX - creature.position.x) * Math.min(1, dt * 3.2);
+      creature.rotation.y = Math.atan2(upcomingX - nextX, .45);
+
+      let jump = 0;
+      let jumpT = 0;
+      let preCrouch = 0;
+      for (const obstacleZ of jumpObstacles) {
+        const crouchStart = obstacleZ - 2.25;
+        const jumpStart = obstacleZ - 1.45;
+        const jumpEnd = obstacleZ + 1.45;
+        if (z >= crouchStart && z < jumpStart) {
+          const crouchU = clamp((z - crouchStart) / (jumpStart - crouchStart), 0, 1);
+          preCrouch = Math.max(preCrouch, crouchU * crouchU * (3 - 2 * crouchU));
+        }
+        if (z >= jumpStart && z <= jumpEnd) {
+          const u = (z - jumpStart) / (jumpEnd - jumpStart);
+          const arc = Math.sin(Math.PI * u) ** 2;
+          if (arc > jump) {
+            jump = arc;
+            jumpT = u;
+          }
+          preCrouch = Math.max(preCrouch, 1 - clamp(u / .18, 0, 1));
+        }
+      }
+      let landing = 0;
+      for (const obstacleZ of jumpObstacles) {
+        const u = clamp((z - obstacleZ - .78) / .62, 0, 1);
+        landing = Math.max(landing, Math.sin(Math.PI * u) ** 2);
+      }
+      const tuck = Math.max(jump, preCrouch, landing * .58);
+
+      data.previewRunPhase = (data.previewRunPhase || 0) + dt * 1.62;
+      const cycle = data.previewRunPhase;
+      const poseLeg = (hip, shin, foot, phase, side) => {
+        const p = ((phase % 1) + 1) % 1;
+        const stance = .61;
+        let stepZ, lift = 0, knee = 0;
+        if (p < stance) {
+          const u = p / stance;
+          stepZ = .48 - u * .96;
+          knee = Math.max(0, -stepZ) * .20;
+        } else {
+          const u = (p - stance) / (1 - stance);
+          const smooth = u * u * (3 - 2 * u);
+          stepZ = -.48 + smooth * .96;
+          lift = Math.sin(Math.PI * u) * .38;
+          knee = Math.sin(Math.PI * u) * 1.02;
+        }
+        const corrective = steering * .10 + curve * side * .045;
+        hip.rotation.x = -Math.atan2(stepZ, 1.05) + corrective;
+        hip.rotation.z = side * (.08 + lift * .12) - curve * .11;
+        shin.rotation.x = knee;
+        shin.rotation.z = -hip.rotation.z * .45;
+        foot.rotation.x = -knee * .42 - Math.max(0, -stepZ) * .12;
+        foot.rotation.z = -shin.rotation.z * .35;
+      };
+      poseLeg(data.legL, data.shinL, data.footL, cycle, -1);
+      poseLeg(data.legR, data.shinR, data.footR, cycle + .5, 1);
+      data.shinL.rotation.x += jump * 1.05 + preCrouch * .18;
+      data.shinR.rotation.x += jump * 1.05 + preCrouch * .18;
+      data.footL.rotation.x -= jump * .32;
+      data.footR.rotation.x -= jump * .32;
+
+      // Run cycle pumps the arms opposite the feet. Separate elbow pivots fold
+      // the forearms and hands instead of swinging each arm as one rigid rod.
+      const swing = Math.sin(cycle * Math.PI * 2);
+      data.armL.rotation.x = -.44 + swing * .82 - steering * .12 + tuck * 1.02 + data.kicks.armL * .08;
+      data.armR.rotation.x = -.44 - swing * .76 - steering * .12 + tuck * 1.02 + data.kicks.armR * .08;
+      data.armL.rotation.z = -.17 + curve * .20 - tuck * .12;
+      data.armR.rotation.z = .17 + curve * .20 + tuck * .12;
+      data.elbowL.rotation.x = .18 + Math.max(0, swing) * .78 + tuck * .78;
+      data.elbowR.rotation.x = .18 + Math.max(0, -swing) * .82 + tuck * .78;
+
+      // Weight shifts into each turn, then the torso recovers over its planted foot.
+      const jumpPitch = jumpT < .5 ? jump * .12 : -jump * .08;
+      data.torso.position.y = 1.55 - tuck * .30 - landing * .10;
+      data.torso.rotation.x = .19 + preCrouch * .18 - jump * .16 + landing * .24 + jumpPitch + Math.sin(cycle * Math.PI * 2) * .035;
+      data.torso.rotation.z = -curve * .27 + Math.sin(cycle * Math.PI * 2 + .4) * .055;
+      data.torso.rotation.y = curve * .12 + Math.sin(cycle * Math.PI * 2) * .035;
+      data.head.rotation.x = -.10 - data.torso.rotation.x * .20 + tuck * .62 + data.kicks.headX * .16;
+      data.head.rotation.y = -.16 * curve + Math.sin(cycle * Math.PI * 2) * .08 + data.kicks.headY * .16;
+      data.head.rotation.z = .08 * Math.sin(cycle * Math.PI * 2 + .7) + data.kicks.headZ * .10;
+      // A compact takeoff and tucked apex leave a generous gap below the roof.
+      creature.position.y = jump * 1.18 - preCrouch * .04 + Math.abs(Math.sin(cycle * Math.PI * 2)) * .025;
+    }
+
+    let previousTime = 0;
+    let walkZ = -6.8;
+    const animate = (time) => {
+      requestAnimationFrame(animate);
+      const dt = Math.min(.04, Math.max(0, (time - previousTime) / 1000));
+      previousTime = time;
+      if (mode === 'chasing') {
+        walkZ += 3.8 * dt;
+        if (walkZ > 15.5) {
+          walkZ = -7.2;
+          creature.position.x = 0;
+          creature.position.y = 0;
+        }
+        creature.position.z = walkZ;
+        animateObstacleRun(dt);
+      } else if (mode === 'roaming') {
+        walkZ += .34 * dt;
+        if (walkZ > 15.5) walkZ = -7.2;
+        creature.position.z = walkZ;
+        creature.position.y = 0;
+        creature.userData.torso.position.y = 1.55;
+        creature.position.x += (0 - creature.position.x) * Math.min(1, dt * 2);
+        creature.rotation.y = 0;
+        window.animateRebarMonsterModel(creature, dt, mode);
+      } else {
+        creature.position.y = 0;
+        creature.userData.torso.position.y = 1.55;
+        window.animateRebarMonsterModel(creature, dt, mode);
+      }
+      renderer.render(scene, camera);
+    };
+    animate(0);
+    addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+    });
+  </script>
+</body>
+</html>

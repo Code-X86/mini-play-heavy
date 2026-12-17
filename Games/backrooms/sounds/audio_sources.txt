@@ -1,0 +1,41 @@
+Zoom recording: “Camera Lens Zoom Motor” by sheepfilms
+https://sfxfree.com/sound/fs-154795-camera-lens-zoom-motor
+CC0 1.0; zoom_in.mp3 is the outward-motor segment trimmed from the source.
+
+Mic texture: “Analog VHS Tape Hum” by jacobzeier
+https://sfxfree.com/sound/fs-166178-analog-vhs-tape-hum
+CC0 1.0; used as a very quiet mic preamp noise bed.
+Track: 12th Street Rag (Library of Congress National Jukebox excerpt)
+Source page: https://www.loc.gov/item/jukebox-38191/
+Audio source: Library of Congress Citizen DJ / National Jukebox: Jazz
+https://citizen-dj.labs.loc.gov/loc-jukebox-jazz/use/
+Status: Public domain. The Library of Congress identifies pre-1923 recordings in this collection as free to use and reuse without restriction.
+Local asset: 12th_street_rag.mp3 (30-second excerpt, converted from the Library of Congress WAV)
+Tonearm drop: “Vinyl Record Needle Drop” by transitking, SFX Free
+https://sfxfree.com/sound/fs-59285-vinyl-record-needle-drop
+CC0 1.0; first 0.55 s trimmed for the short stylus drop.
+
+Gramophone playlist (15 historical recordings/excerpts):
+12th Street Rag (jukebox-38191)
+A Classical Spasm (jukebox-20378)
+A Rag-Time Episode (jukebox-129854)
+Alamo Rag (jukebox-130221)
+Another Rag (jukebox-131021)
+Any Rags? (jukebox-119704)
+Apple Blossoms (jukebox-34377)
+At the Jazz Band Ball (jukebox-28219)
+Avalon (jukebox-37794)
+Chicken Walk (jukebox-18277)
+Ching-a-ling's Jazz Bazaar (jukebox-36042)
+Desecration Rag (jukebox-134701)
+Dixieland Jass Band One-Step (jukebox-186256)
+Hungarian Rag (jukebox-133500)
+Jazz Me Blues (jukebox-40212)
+
+All playlist tracks are excerpts from the Library of Congress National Jukebox: Jazz / Citizen DJ collection. The collection identifies recordings published before 1923 as public domain and free to use and reuse. Attribution is recommended.
+Collection and rights: https://citizen-dj.labs.loc.gov/loc-jukebox-jazz/use/
+Suggested credit: Library of Congress, National Jukebox / Citizen DJ.
+
+Footsteps (source provided in Downloads): freesound_community-footsteps_1-30138.mp3. Extracted two distinct steps from the recording at 3.28s and 3.84s, normalized and faded to 0.26s/0.28s clips. Source is retained as sounds/footsteps_source.mp3.
+Assets: footstep_a.mp3 and footstep_b.mp3 alternate at floor level, 0.34m ahead and slightly to either side of the player. They are decoded from embedded AudioBuffers and routed through the active camcorder mic filter; the embedded data is in sounds/footstep_buffers.js, so this works from file:// without CORS.
+Each step is 0.26-0.28 seconds, loudness matched, and allowed to finish before the next step can start. The extra *_mic.mp3 renders are retained as inspection/reference files and are not used by the game.

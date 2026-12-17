@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wrist Check Arm Preview</title>
+  <style>
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #12120f; color: #d9d7bd; font: 15px monospace; }
+    canvas { display: block; }
+    #title, #help, #time, #proximity-control { position: fixed; z-index: 2; text-shadow: 0 0 8px #000; }
+    #title, #help, #time { pointer-events: none; }
+    #title { left: 18px; top: 14px; letter-spacing: .12em; }
+    #help { left: 50%; bottom: 22px; transform: translateX(-50%); padding: 9px 14px; background: #080907bc; border: 1px solid #595b4b; }
+    #time { right: 18px; top: 14px; text-align: right; opacity: .72; }
+    #status { color: #d5e3a4; }
+    #proximity-control { left: 18px; bottom: 18px; width: min(290px, calc(100vw - 36px)); padding: 10px 12px; color: #d9d7bd; background: #080907d9; border: 1px solid #595b4b; box-sizing: border-box; }
+    #proximity-control label { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; letter-spacing: .08em; }
+    #monster-proximity { width: 100%; margin: 10px 0 2px; accent-color: #d5e3a4; }
+    #distance-readout { color: #d5e3a4; }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+  <div id="title">CAMCORDER // WRIST CHECK</div>
+  <div id="time">LEVEL 0<br>Q: <span id="status">ARM LOWERED</span></div>
+  <div id="help">HOLD Q TO LOOK DOWN AT THE WATCH</div>
+  <div id="proximity-control">
+    <label for="monster-proximity"><span>MONSTER DISTANCE</span><span id="distance-readout">30 m // FAR</span></label>
+    <input id="monster-proximity" type="range" min="0" max="100" step="1" value="0" aria-label="Monster proximity glitch preview">
+    <label><span>FAR</span><span>CLOSE</span></label>
+  </div>
+  <script>
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x26251b);
+    scene.fog = new THREE.Fog(0x26251b, 9, 28);
+    const camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, .08, 55);
+    camera.rotation.order = 'YXZ';
+    camera.position.set(0, 1.66, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, .9));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    document.body.appendChild(renderer.domElement);
+
+    scene.add(new THREE.HemisphereLight(0xffefc3, 0x433e2b, 1.15));
+    const lamp = new THREE.PointLight(0xffd68d, 5, 14, 1.5);
+    lamp.position.set(-1.4, 2.9, -2.4);
+    scene.add(lamp);
+
+    const carpet = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x625c3d, roughness: .96 }));
+    carpet.rotation.x = -Math.PI / 2;
+    carpet.position.y = -.01;
+    scene.add(carpet);
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(18, 5), new THREE.MeshStandardMaterial({ color: 0xbab16d, roughness: .94 }));
+    wall.position.set(0, 2.25, -8);
+    scene.add(wall);
+    const baseboard = new THREE.Mesh(new THREE.BoxGeometry(18, .15, .12), new THREE.MeshStandardMaterial({ color: 0x756c46, roughness: .8 }));
+    baseboard.position.set(0, .075, -7.92);
+    scene.add(baseboard);
+
+    const arm = new THREE.Group();
+    arm.visible = false;
+    arm.position.set(.96, -1.18, -1.05);
+    arm.rotation.set(-.05, -.04, .48);
+    camera.add(arm);
+    scene.add(camera);
+
+    const shell = new THREE.MeshStandardMaterial({ color: 0x4b514e, roughness: .42, metalness: .76 });
+    const edge = new THREE.MeshStandardMaterial({ color: 0x92968a, roughness: .34, metalness: .86 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x181b19, roughness: .7, metalness: .54 });
+    const strap = new THREE.MeshStandardMaterial({ color: 0x292b27, roughness: .92, metalness: .08 });
+    const box = (w, h, d, x, y, z, material) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+      mesh.position.set(x, y, z);
+      arm.add(mesh);
+      return mesh;
+    };
+
+    // A single block forearm with the proximal end extending beyond the frame.
+    box(.31, .90, .22, 0, -.015, 0, shell);
+    box(.255, .68, .035, 0, -.025, .128, dark);
+    box(.035, .72, .025, -.165, -.015, .10, edge);
+    box(.035, .72, .025, .165, -.015, .10, edge);
+    for (const y of [-.34, .29]) box(.35, .055, .25, 0, y, .015, edge);
+
+    // The watch is strapped around the narrow wrist end; its face points back at the camera.
+    box(.36, .07, .27, 0, .285, .02, strap);
+    box(.36, .07, .27, 0, .405, .02, strap);
+    box(.235, .21, .045, 0, .345, .155, dark);
+    box(.18, .155, .012, 0, .345, .184, edge);
+    const watchCanvas = document.createElement('canvas');
+    watchCanvas.width = 256;
+    watchCanvas.height = 128;
+    const watchContext = watchCanvas.getContext('2d');
+    const watchTexture = new THREE.CanvasTexture(watchCanvas);
+    watchTexture.encoding = THREE.sRGBEncoding;
+    const watchFace = new THREE.Mesh(new THREE.PlaneGeometry(.164, .108), new THREE.MeshBasicMaterial({ map: watchTexture, toneMapped: false }));
+    watchFace.position.set(0, .345, .193);
+    arm.add(watchFace);
+
+    let lastSecond = -1;
+    let lastGlitchBucket = -1;
+    let lastDrawTime = -Infinity;
+    const proximitySlider = document.getElementById('monster-proximity');
+    const distanceReadout = document.getElementById('distance-readout');
+    function drawTime(seconds, intensity, nowSeconds) {
+      const glitchBucket = Math.round(intensity * 16);
+      if (seconds === lastSecond && glitchBucket === lastGlitchBucket &&
+          nowSeconds - lastDrawTime < (intensity > .03 ? .09 : .5)) return;
+      lastSecond = seconds;
+      lastGlitchBucket = glitchBucket;
+      lastDrawTime = nowSeconds;
+      const ctx = watchContext;
+      ctx.fillStyle = '#07110c';
+      ctx.fillRect(0, 0, 256, 128);
+      ctx.fillStyle = 'rgba(106,193,123,.18)';
+      for (let y = 4; y < 128; y += 5) ctx.fillRect(0, y, 256, 1);
+      ctx.strokeStyle = '#b1c18a';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(5, 5, 246, 118);
+      const hh = String(Math.floor(seconds / 3600)).padStart(2, '0');
+      const mm = String(Math.floor(seconds / 60) % 60).padStart(2, '0');
+      const ss = String(seconds % 60).padStart(2, '0');
+      ctx.fillStyle = '#d9e6aa';
+      ctx.font = 'bold 47px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const digits = `${hh}:${mm}:${ss}`.split('');
+      for (let i = 0; i < digits.length; i++) {
+        if (/\d/.test(digits[i]) && Math.random() < intensity * .72) digits[i] = String(Math.floor(Math.random() * 10));
+      }
+      const timeText = digits.join('');
+      if (intensity > .12 && Math.random() < intensity * .8) {
+        ctx.globalAlpha = .2 + intensity * .35;
+        ctx.fillText(timeText, 128 + (Math.random() - .5) * 34 * intensity, 68 + (Math.random() - .5) * 14 * intensity);
+      }
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#d9e6aa';
+      ctx.fillText(timeText, 128 + (Math.random() - .5) * 3 * intensity, 68);
+      if (intensity > .08) {
+        const tearCount = 1 + Math.floor(intensity * 9);
+        for (let i = 0; i < tearCount; i++) {
+          const y = 24 + Math.random() * 83;
+          ctx.fillStyle = Math.random() < .5 ? 'rgba(205,230,170,.62)' : 'rgba(14,38,23,.9)';
+          ctx.fillRect(Math.random() * 190, y, 24 + Math.random() * 62 * intensity, 1 + Math.random() * 4 * intensity);
+        }
+        for (let i = 0; i < Math.floor(intensity * 100); i++) {
+          ctx.fillStyle = Math.random() < .5 ? 'rgba(215,235,184,.68)' : 'rgba(90,125,86,.72)';
+          ctx.fillRect(Math.random() * 256, Math.random() * 128, 1 + Math.random() * 3, 1 + Math.random() * 2);
+        }
+      }
+      ctx.textAlign = 'left';
+      ctx.font = 'bold 13px monospace';
+      ctx.fillText(intensity > .45 && Math.random() < intensity ? 'ERR' : 'REC', 15, 20);
+      ctx.globalAlpha = 1;
+      watchTexture.needsUpdate = true;
+    }
+
+    let inspecting = false;
+    let inspectAmount = 0;
+    addEventListener('keydown', (event) => {
+      if (event.code === 'KeyQ') inspecting = true;
+    });
+    addEventListener('keyup', (event) => {
+      if (event.code === 'KeyQ') {
+        inspecting = false;
+      }
+    });
+    addEventListener('blur', () => { inspecting = false; });
+
+    const startTime = performance.now();
+    function frame(now) {
+      requestAnimationFrame(frame);
+      const target = inspecting ? 1 : 0;
+      inspectAmount += (target - inspectAmount) * .09;
+      const t = inspectAmount;
+      arm.position.set(.96 - .78 * t, -1.18 + .78 * t, -1.05 + .20 * t);
+      arm.rotation.set(-.05 - .10 * t, -.04 + .05 * t, .48 - .20 * t);
+      arm.scale.setScalar(.98 + .08 * t);
+      arm.visible = inspecting || t > .015;
+      camera.rotation.x = -.55 * t;
+      camera.rotation.y = .24 * t;
+      camera.rotation.z = -.035 * t;
+      document.getElementById('status').textContent = inspecting ? 'CHECKING WATCH' : 'ARM LOWERED';
+      const proximity = Number(proximitySlider.value) / 100;
+      const distance = 30 - proximity * 28;
+      distanceReadout.textContent = `${distance.toFixed(1)} m // ${proximity < .1 ? 'FAR' : proximity > .82 ? 'DANGER' : 'NEAR'}`;
+      drawTime(Math.floor((now - startTime) / 1000), proximity, now / 1000);
+      renderer.render(scene, camera);
+    }
+    frame(0);
+
+    addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+    });
+  </script>
+</body>
+</html>

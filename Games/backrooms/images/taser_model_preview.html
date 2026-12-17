@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Electroshock Device Model Preview</title>
+  <style>
+    html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#171812;color:#d9d6c5;font:14px monospace}
+    canvas{display:block}#label{position:fixed;left:18px;top:14px;letter-spacing:.12em;text-shadow:0 2px 8px #000;pointer-events:none}
+    #note{position:fixed;right:18px;top:14px;text-align:right;opacity:.75;pointer-events:none}
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="taser_model.js"></script>
+</head>
+<body>
+  <div id="label">FIELD EQUIPMENT // MODEL PREVIEW</div>
+  <div id="note">DRAG TO ROTATE<br>SCROLL TO ZOOM</div>
+  <script>
+    const scene=new THREE.Scene();scene.background=new THREE.Color(0x28291f);
+    const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,.1,50);camera.position.set(1.6,1.25,2.35);camera.lookAt(0,-.02,-.02);
+    const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;document.body.appendChild(renderer.domElement);
+    scene.add(new THREE.HemisphereLight(0xe4dfc4,0x37372c,1.5));
+    const key=new THREE.DirectionalLight(0xffe7b2,3);key.position.set(-2,4,3);scene.add(key);
+    const fill=new THREE.DirectionalLight(0x9fae91,1.5);fill.position.set(2,1,-3);scene.add(fill);
+    const floor=new THREE.Mesh(new THREE.CircleGeometry(5,48),new THREE.MeshStandardMaterial({color:0x4b4938,roughness:.95}));floor.rotation.x=-Math.PI/2;floor.position.y=-.76;scene.add(floor);
+    const grid=new THREE.GridHelper(10,20,0x7b755c,0x444333);grid.position.y=-.75;scene.add(grid);
+    const model=createTaserModel(THREE);model.rotation.y=-.25;scene.add(model);
+    let dragging=false,lastX=0,lastY=0,rx=.12,ry=-.25,distance=2.85;
+    renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
+    renderer.domElement.addEventListener('pointerup',()=>dragging=false);
+    renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;ry+=(e.clientX-lastX)*.008;rx+=(e.clientY-lastY)*.006;rx=Math.max(-1.15,Math.min(1.15,rx));lastX=e.clientX;lastY=e.clientY});
+    renderer.domElement.addEventListener('wheel',e=>{distance=Math.max(1.5,Math.min(6,distance+e.deltaY*.003))},{passive:true});
+    function frame(){requestAnimationFrame(frame);camera.position.set(Math.sin(ry)*Math.cos(rx)*distance,Math.sin(rx)*distance,Math.cos(ry)*Math.cos(rx)*distance);camera.lookAt(0,-.03,-.02);renderer.render(scene,camera)}frame();
+    addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+  </script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Backrooms Wall Art Generator</title>
+  <style>
+    body { margin: 0; padding: 24px; background: #171612; color: #d5d0bd; font: 16px monospace; }
+    h1 { font-size: 20px; font-weight: normal; }
+    #gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 18px; }
+    figure { margin: 0; text-align: center; }
+    canvas { display: block; width: min(100%, 230px); height: auto; margin: 0 auto 10px; background: #c4bd9d; box-shadow: 0 5px 20px #0009; }
+    button { padding: 8px 12px; color: #ddd7c4; background: #27251e; border: 1px solid #68614d; cursor: pointer; font: inherit; }
+  </style>
+</head>
+<body>
+  <h1>Wall scribbles — hand-drawn canvas textures</h1>
+  <div id="gallery"></div>
+  <script src="wall_art.js"></script>
+  <script>
+    const gallery = document.getElementById('gallery');
+    window.createBackroomsWallArtCanvases().forEach((art, index) => {
+      const figure = document.createElement('figure');
+      figure.appendChild(art);
+      const button = document.createElement('button');
+      button.textContent = `SAVE SCRIBBLE ${String(index + 1).padStart(2, '0')} PNG`;
+      button.addEventListener('click', () => {
+        art.toBlob((blob) => {
+          const link = document.createElement('a');
+          link.href = URL.createObjectURL(blob);
+          link.download = `backrooms_wall_scribble_${String(index + 1).padStart(2, '0')}.png`;
+          link.click();
+          URL.revokeObjectURL(link.href);
+        }, 'image/png');
+      });
+      figure.appendChild(button);
+      gallery.appendChild(figure);
+    });
+  </script>
+</body>
+</html>

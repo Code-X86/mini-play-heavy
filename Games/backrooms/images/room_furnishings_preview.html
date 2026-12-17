@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Level 0 — Equipment catalogue</title>
+<style>
+  body{margin:0;background:#171913;color:#dfe1be;font:16px monospace}
+  canvas{position:fixed;inset:0;touch-action:none;cursor:grab}
+  header,nav{position:fixed;z-index:1;left:5vw;right:5vw;display:flex;align-items:center;gap:14px}
+  header{top:5vh;pointer-events:none;letter-spacing:.1em;text-shadow:0 2px 5px black}
+  header span{color:#eab76d} nav{bottom:5vh;justify-content:center}
+  button,select{font:inherit;color:inherit;background:#151a13dd;border:1px solid #a4aa7c;padding:9px;min-width:0}
+</style>
+<header><span id="index"></span><strong id="name"></strong></header>
+<nav><button id="prev" aria-label="Previous">◀</button><select id="list" aria-label="Prop"></select><button id="next" aria-label="Next">▶</button></nav>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="room_furnishings.js"></script>
+<script>
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(36,1,.02,50);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+document.body.append(renderer.domElement);
+scene.background=new THREE.Color(0x24271e);
+scene.fog=new THREE.Fog(0x24271e,5,13);
+scene.add(new THREE.HemisphereLight(0xfff5ce,0x71604d,.9));
+const light=new THREE.DirectionalLight(0xffedbd,1.65);
+light.position.set(-3,5,3);light.castShadow=true;
+light.shadow.mapSize.set(1024,1024);light.shadow.normalBias=.012;
+scene.add(light);
+const rim=new THREE.DirectionalLight(0xb6e5fa,1.1);
+rim.position.set(3,2,-3);scene.add(rim);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(50,50),new THREE.MeshStandardMaterial({color:0x55543f}));
+floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+const list=document.getElementById('list'),catalog=window.roomFurnishings;
+catalog.names.forEach((name,i)=>list.add(new Option(name,i)));
+let model,radius,focus,yaw=.46,pitch=.26,zoom=1;
+function render(){
+  const d=radius*zoom/Math.sin(Math.atan(Math.tan(Math.PI/10)*Math.min(1,camera.aspect)));
+  camera.position.set(Math.sin(yaw)*d*Math.cos(pitch),focus+d*Math.sin(pitch),Math.cos(yaw)*d*Math.cos(pitch));
+  camera.lookAt(0,focus,0);renderer.render(scene,camera);
+}
+function select(i){
+  if(model)scene.remove(model);
+  const n=catalog.names.length;i=(i+n)%n;list.value=i;
+  model=catalog.create(i).model;scene.add(model);
+  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+  const bounds=new THREE.Box3().setFromObject(model);
+  focus=bounds.max.y*.5;radius=bounds.getBoundingSphere(new THREE.Sphere()).radius*1.13;
+  document.getElementById('index').textContent=String(i+1).padStart(2,'0')+' / '+n;
+  document.getElementById('name').textContent=catalog.names[i];zoom=1;render();
+}
+function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(model)render()}
+addEventListener('resize',resize);resize();select(0);
+list.onchange=()=>select(+list.value);
+document.getElementById('prev').onclick=()=>select(+list.value-1);
+document.getElementById('next').onclick=()=>select(+list.value+1);
+const canvas=renderer.domElement;
+canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId);
+canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId)){yaw-=e.movementX*.008;pitch=Math.max(.01,Math.min(1.4,pitch+e.movementY*.007));render()}};
+canvas.onwheel=e=>{zoom=Math.max(.38,Math.min(2,zoom*Math.exp(e.deltaY*.001)));render()};
+</script>
+</html>
