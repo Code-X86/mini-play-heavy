@@ -177,7 +177,7 @@
             pointer-events: auto;
         }
 
-        #menu-hud-btn {
+        #menu-hud-btn, #admin-hud-btn {
             background: rgba(18, 16, 11, 0.86);
             border: 1px solid rgba(235, 214, 132, 0.6);
             color: #f6e7a6;
@@ -191,8 +191,9 @@
             box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
             transition: transform 0.12s ease, background 0.15s ease;
         }
+        #admin-hud-btn { color: #bfffb3; border-color: #9fd58a; }
 
-        #menu-hud-btn:active {
+        #menu-hud-btn:active, #admin-hud-btn:active {
             transform: scale(0.95);
             background: rgba(235, 214, 132, 0.24);
         }
@@ -516,6 +517,28 @@
         .field-log-sep { height: 1px; background: #cad3a43d; margin: 5px 0; }
         .field-log-note { color: #b9c198; font-size: 14px; line-height: 1.25; margin-top: 2px; }
         #field-log-hint { padding: 6px 10px; border-top: 1px solid #cad3a455; color: #98a37a; font-size: 14px; }
+        #admin-panel {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: min(94vw, 540px); max-height: min(88vh, 660px); display: flex; flex-direction: column;
+            background: #0c120ef5; border: 1px solid #cad3a4; border-left: 3px solid #cad3a4;
+            color: #e9e4c8; font: 17px/1.15 'VT323', monospace; pointer-events: auto;
+            box-shadow: 0 10px 40px #000c; text-shadow: 1px 1px #12130d;
+        }
+        #admin-panel[hidden], body.in-menu #admin-panel { display: none; }
+        #admin-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid #cad3a455; color: #cbdc9c; letter-spacing: .08em; font-size: 19px; }
+        #admin-unlock-tag { margin-left: auto; color: #9fd58a; font-size: 13px; letter-spacing: .06em; border: 1px solid #9fd58a66; padding: 1px 6px; }
+        #admin-panel-close { background: none; border: 1px solid #cad3a466; color: #e9e4c8; font: inherit; font-size: 14px; padding: 1px 8px; cursor: pointer; }
+        #admin-status { padding: 6px 12px; border-bottom: 1px solid #cad3a43d; color: #ffd97a; font-size: 15px; letter-spacing: .03em; }
+        #admin-body { overflow-y: auto; padding: 8px 10px 10px; display: grid; gap: 8px; overscroll-behavior: contain; }
+        .admin-group-title { color: #98a37a; font-size: 14px; letter-spacing: .12em; margin: 2px 0 4px; }
+        .admin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+        .admin-btn {
+            background: #182016; border: 1px solid #cad3a455; color: #e9e4c8; font: inherit; font-size: 15px;
+            padding: 6px 8px; text-align: left; cursor: pointer; letter-spacing: .03em;
+        }
+        .admin-btn:hover { background: #cad3a426; color: #fff6cf; border-color: #cad3a4aa; }
+        .admin-btn.on { background: #26402455; border-color: #9fd58a; color: #bfffb3; }
+        #admin-hint { padding: 6px 10px; border-top: 1px solid #cad3a455; color: #98a37a; font-size: 13px; }
         @media (max-width: 899px), (pointer: coarse) {
             #tape-index {
                 top: auto; bottom: max(228px, 29vh); right: 50%; transform: translateX(50%);
@@ -527,6 +550,8 @@
                 width: min(92vw, 420px); max-height: 42vh;
             }
             #field-log-hint { display: none; }
+            #admin-panel { width: min(94vw, 480px); max-height: 62vh; }
+            .admin-btn { font-size: 14px; padding: 7px 8px; }
         }
 
         /* Toast Banner */
@@ -837,10 +862,10 @@
             transform: translateX(-50%); font: 18px 'VT323', monospace; letter-spacing: .09em;
             color: #e3f3ca; text-shadow: 1px 2px 3px #000; background: #10170ec9; padding: 2px 9px; }
         #target-caption:empty, #hud-coords, #pill-mic, #pill-gramophone, #pill-loading { display: none; }
-        #menu-hud-btn, #toast-banner, .hud-pill {
+        #menu-hud-btn, #admin-hud-btn, #toast-banner, .hud-pill {
             border: none; border-radius: 0; box-shadow: none; font: 17px 'VT323', monospace;
             color: #eeeacb; background: #0e120bb0; }
-        #menu-hud-btn { padding: 4px 9px; }
+        #menu-hud-btn, #admin-hud-btn { padding: 4px 9px; }
         #toast-banner { top: 15%; border-left: 2px solid #cacfa0; }
         #hud-clock { font: 22px 'VT323', monospace; letter-spacing: .1em; }
         #survival-hud { width: 144px; }
@@ -902,6 +927,7 @@
         </div>
 
         <div class="hud-top-right">
+            <button type="button" id="admin-hud-btn" class="crt-text" hidden>[ ADMIN ]</button>
             <button type="button" id="menu-hud-btn" class="crt-text">[ MENU ]</button>
             <div id="hud-status-pills" class="crt-text">
                 <span class="hud-pill" id="pill-crt" hidden>CRT: ON</span>
@@ -931,6 +957,45 @@
             <div id="field-log-head"><span>FIELD LOG</span><button type="button" id="field-log-close">CLOSE [J]</button></div>
             <div id="field-log-body"></div>
             <div id="field-log-hint">J / ESC CLOSE</div>
+        </section>
+        <section id="admin-panel" class="crt-text" aria-label="Admin panel" hidden>
+            <div id="admin-head">
+                <span>ADMIN PANEL</span>
+                <span id="admin-unlock-tag">UNLOCKED</span>
+                <button type="button" id="admin-panel-close">CLOSE [P]</button>
+            </div>
+            <div id="admin-status"></div>
+            <div id="admin-body">
+                <div class="admin-group">
+                    <div class="admin-group-title">SPAWNING</div>
+                    <div class="admin-grid">
+                        <button type="button" class="admin-btn" id="admin-spawn-monster">SPAWN MONSTER</button>
+                        <button type="button" class="admin-btn" id="admin-spawn-three">SPAWN 3 MONSTERS</button>
+                        <button type="button" class="admin-btn" id="admin-clear-monsters">CLEAR MONSTERS</button>
+                    </div>
+                </div>
+                <div class="admin-group">
+                    <div class="admin-group-title">PLAYER</div>
+                    <div class="admin-grid">
+                        <button type="button" class="admin-btn" id="admin-recharge">RECHARGE TASER</button>
+                        <button type="button" class="admin-btn" id="admin-give-taser">GIVE TASER</button>
+                        <button type="button" class="admin-btn" id="admin-give-water">GIVE ALMOND WATER</button>
+                        <button type="button" class="admin-btn" id="admin-heal">HEAL / HYDRATE</button>
+                        <button type="button" class="admin-btn" id="admin-god">GOD MODE: OFF</button>
+                        <button type="button" class="admin-btn" id="admin-noclip">NOCLIP: OFF</button>
+                        <button type="button" class="admin-btn" id="admin-instant">INSTANT RECHARGE: OFF</button>
+                        <button type="button" class="admin-btn" id="admin-lobby">TELEPORT TO LOBBY</button>
+                    </div>
+                </div>
+                <div class="admin-group">
+                    <div class="admin-group-title">SHORTCUTS</div>
+                    <div class="admin-grid">
+                        <button type="button" class="admin-btn" id="admin-survey">COMPLETE SURVEY</button>
+                        <button type="button" class="admin-btn" id="admin-hear-all">HEAR ALL TAPES</button>
+                    </div>
+                </div>
+            </div>
+            <div id="admin-hint">P / ESC CLOSE · TYPE THE CODE AGAIN TO REOPEN</div>
         </section>
         <div id="tape-focus" hidden><span></span><i></i></div>
         <div id="target-caption"></div>
@@ -1170,6 +1235,11 @@
             watchTouch: false,
             tapeIndexOpen: false,
             fieldLogOpen: false,
+            adminPanelOpen: false,
+            adminUnlocked: false,
+            adminGodMode: false,
+            adminNoclip: false,
+            adminInstantRecharge: false,
             noiseTutorialShown: false,
             stats: { distance: 0, rewinds: 0, stuns: 0 },
             watchLookAmount: 0,
@@ -1492,7 +1562,7 @@
 
         function updateBreathing(dt, sprinting, moving, monsterDistance) {
             if (state.menuOpen) return;
-            state.hydration = Math.max(0,state.hydration-dt*(sprinting ? .30 : .16));
+            if (!state.adminGodMode) state.hydration = Math.max(0,state.hydration-dt*(sprinting ? .30 : .16));
             const resting = !moving && !state.watchInspect && !state.doorCinematic && !state.zooming &&
                 !state.interactionHeld && !state.keys.KeyE && !state.keys.KeyR &&
                 motionRig.sip <= 0 && monsterDistance > 12 && state.health >= 80 && state.hydration >= 60;
@@ -1668,6 +1738,204 @@
         }
         loadTapeArchive();
         updateTapeArchiveUi();
+
+        // ---- Hidden Admin Panel (unlock code: "adminpanel") ----
+        const ADMIN_UNLOCK_KEY = 'level0.adminUnlocked';
+        let adminCodeBuffer = '', adminLastSecond = -1;
+        function adminNotice(msg) { showToast('ADMIN // ' + msg); }
+        function updateAdminStatus() {
+            const el = document.getElementById('admin-status');
+            if (!el) return;
+            const tasers = state.inventory.filter((item) => item && item.type === 'taser');
+            let taserText = 'NONE';
+            if (tasers.length) {
+                const longest = Math.max(...tasers.map((item) => Math.max(0, (item.rechargeAt || 0) - state.elapsedSeconds)));
+                taserText = longest <= 0 ? 'READY' : Math.ceil(longest) + 's';
+            }
+            el.textContent = 'MONSTERS ' + rebarMonsters.length + ' · HP ' + Math.ceil(state.health) + '% · H2O ' + Math.round(state.hydration) + '% · TASER ' + taserText;
+        }
+        function syncAdminUi() {
+            const hudBtn = document.getElementById('admin-hud-btn');
+            if (hudBtn) hudBtn.hidden = !state.adminUnlocked;
+            const panel = document.getElementById('admin-panel');
+            if (panel) panel.hidden = !state.adminPanelOpen;
+            const god = document.getElementById('admin-god');
+            if (god) { god.textContent = 'GOD MODE: ' + (state.adminGodMode ? 'ON' : 'OFF'); god.classList.toggle('on', state.adminGodMode); }
+            const noclip = document.getElementById('admin-noclip');
+            if (noclip) { noclip.textContent = 'NOCLIP: ' + (state.adminNoclip ? 'ON' : 'OFF'); noclip.classList.toggle('on', state.adminNoclip); }
+            const instant = document.getElementById('admin-instant');
+            if (instant) { instant.textContent = 'INSTANT RECHARGE: ' + (state.adminInstantRecharge ? 'ON' : 'OFF'); instant.classList.toggle('on', state.adminInstantRecharge); }
+            updateAdminStatus();
+        }
+        function setAdminPanelOpen(open, recapture = true) {
+            const panel = document.getElementById('admin-panel');
+            if (!panel) return;
+            const next = !!open && !state.menuOpen && state.adminUnlocked;
+            if (next === state.adminPanelOpen) {
+                panel.hidden = !next;
+                if (!next) return;
+            }
+            state.adminPanelOpen = next;
+            panel.hidden = !next;
+            if (next) {
+                setTapeIndexOpen(false);
+                setFieldLogOpen(false);
+                for (const key in state.keys) state.keys[key] = false;
+                releaseInteractionHold();
+                if (document.pointerLockElement) { try { document.exitPointerLock(); } catch (e) {} }
+                syncAdminUi();
+            } else if (recapture && !state.menuOpen && window.matchMedia('(any-pointer: fine)').matches) {
+                try { captureMouse(); } catch (e) {}
+            }
+        }
+        function unlockAdminPanel(openPanel = true) {
+            const firstTime = !state.adminUnlocked;
+            state.adminUnlocked = true;
+            try { localStorage.setItem(ADMIN_UNLOCK_KEY, '1'); } catch (e) {}
+            syncAdminUi();
+            if (openPanel) setAdminPanelOpen(true);
+            if (firstTime) adminNotice('PANEL UNLOCKED // PRESS P TO TOGGLE');
+        }
+        function loadAdminUnlock() {
+            try { if (localStorage.getItem(ADMIN_UNLOCK_KEY) === '1') state.adminUnlocked = true; } catch (e) {}
+            syncAdminUi();
+        }
+        function adminSpawnMonsters(count = 1) {
+            if (state.menuOpen) return 0;
+            const forwardX = -Math.sin(state.yaw), forwardZ = -Math.cos(state.yaw);
+            const rightX = Math.cos(state.yaw), rightZ = -Math.sin(state.yaw);
+            const isBlocked = (x, z) => state.colliders.some((b) => b.enabled !== false && (b.isWall || b.isDoorCollider) &&
+                x > b.minX - .5 && x < b.maxX + .5 && z > b.minZ - .5 && z < b.maxZ + .5);
+            let spawned = 0;
+            for (let n = 0; n < count; n++) {
+                const lateral = (n - (count - 1) / 2) * 1.7;
+                const candidates = [
+                    [forwardX * 2.6 + rightX * lateral, forwardZ * 2.6 + rightZ * lateral],
+                    [rightX * (2.4 + n * 1.1), rightZ * (2.4 + n * 1.1)],
+                    [-rightX * (2.4 + n * 1.1), -rightZ * (2.4 + n * 1.1)],
+                    [-forwardX * (2.6 + n * .8), -forwardZ * (2.6 + n * .8)],
+                    [rightX * lateral, rightZ * lateral]
+                ];
+                let spot = null;
+                for (const [ox, oz] of candidates) {
+                    const x = state.pos.x + ox, z = state.pos.z + oz;
+                    if (!isBlocked(x, z)) { spot = { x, z }; break; }
+                }
+                if (!spot) continue;
+                const creature = createRebarMonster(spot.x, spot.z, Math.atan2(state.pos.x - spot.x, state.pos.z - spot.z));
+                creature.userData.pauseUntil = state.elapsedSeconds + 9;
+                creature.userData.alertUntil = 0;
+                creature.userData.nextJointSound = state.elapsedSeconds + 1.2 + Math.random() * 2;
+                spawned++;
+            }
+            adminNotice(spawned ? 'SPAWNED ' + spawned + ' MONSTER' + (spawned > 1 ? 'S' : '') : 'NO OPEN SPACE TO SPAWN');
+            updateAdminStatus();
+            return spawned;
+        }
+        function adminClearMonsters() {
+            for (const creature of [...rebarMonsters]) {
+                const collider = creature.userData.bodyCollider;
+                if (collider) {
+                    const index = state.colliders.indexOf(collider);
+                    if (index >= 0) state.colliders.splice(index, 1);
+                }
+                if (creature.parent) creature.parent.remove(creature);
+            }
+            rebarMonsters.length = 0;
+            soundEngine.stopRebarAudio();
+            adminNotice('MONSTERS CLEARED');
+            updateAdminStatus();
+        }
+        function adminRechargeTaser(silent = false) {
+            const tasers = state.inventory.filter((item) => item && item.type === 'taser');
+            if (!tasers.length) { if (!silent) adminNotice('NO TASER IN INVENTORY'); return false; }
+            for (const item of tasers) item.rechargeAt = 0;
+            updateSurvivalHud();
+            if (!silent) adminNotice('TASER RECHARGED');
+            updateAdminStatus();
+            return true;
+        }
+        function adminHeal() {
+            state.health = 100;
+            state.hydration = 100;
+            updateSurvivalHud();
+            adminNotice('HEALTH & HYDRATION RESTORED');
+            updateAdminStatus();
+        }
+        function adminTeleportLobby() {
+            endDoorCinematic();
+            state.pos.set(0, CONFIG.eyeHeight, 0.8);
+            state.yaw = 0;
+            state.pitch = -0.04;
+            resolvePlayerCollisions(state.pos);
+            updateCameraTransform();
+            adminNotice('TELEPORTED TO LOBBY');
+            updateAdminStatus();
+        }
+        function adminCompleteSurvey() {
+            surveyRoomTypes.forEach((type, index) => roomSurvey.entries.set('admin-' + index, type.label));
+            adminNotice('SURVEY COMPLETE // WATCH SHOWS LOBBY BEARING');
+            updateAdminStatus();
+        }
+        function adminHearAllTapes() {
+            for (const clip of archive.tapes) archive.heard.add(clip.id);
+            saveTapeArchive();
+            updateTapeArchiveUi();
+            adminNotice('TAPE ARCHIVE COMPLETE // ' + archive.heard.size + '/' + archive.tapes.length);
+            updateAdminStatus();
+        }
+        function setupAdminPanel() {
+            const handlers = {
+                'admin-spawn-monster': () => adminSpawnMonsters(1),
+                'admin-spawn-three': () => adminSpawnMonsters(3),
+                'admin-clear-monsters': adminClearMonsters,
+                'admin-recharge': () => adminRechargeTaser(false),
+                'admin-give-taser': () => { addInventoryItem('taser'); updateAdminStatus(); },
+                'admin-give-water': () => { addInventoryItem('water'); updateAdminStatus(); },
+                'admin-heal': adminHeal,
+                'admin-god': () => { state.adminGodMode = !state.adminGodMode; syncAdminUi(); adminNotice('GOD MODE ' + (state.adminGodMode ? 'ON' : 'OFF')); },
+                'admin-noclip': () => { state.adminNoclip = !state.adminNoclip; syncAdminUi(); adminNotice('NOCLIP ' + (state.adminNoclip ? 'ON' : 'OFF')); },
+                'admin-instant': () => {
+                    state.adminInstantRecharge = !state.adminInstantRecharge;
+                    if (state.adminInstantRecharge) adminRechargeTaser(true);
+                    syncAdminUi();
+                    adminNotice('INSTANT RECHARGE ' + (state.adminInstantRecharge ? 'ON' : 'OFF'));
+                },
+                'admin-lobby': adminTeleportLobby,
+                'admin-survey': adminCompleteSurvey,
+                'admin-hear-all': adminHearAllTapes
+            };
+            for (const [id, handler] of Object.entries(handlers)) {
+                const button = document.getElementById(id);
+                if (button) button.addEventListener('click', (event) => { event.stopPropagation(); button.blur(); handler(); });
+            }
+            const hudButton = document.getElementById('admin-hud-btn');
+            if (hudButton) hudButton.addEventListener('click', (event) => { event.stopPropagation(); hudButton.blur(); setAdminPanelOpen(!state.adminPanelOpen); });
+            const closeButton = document.getElementById('admin-panel-close');
+            if (closeButton) closeButton.addEventListener('click', (event) => { event.stopPropagation(); closeButton.blur(); setAdminPanelOpen(false); });
+        }
+        function startAdminCodeListener() {
+            const CODE = 'adminpanel';
+            window.addEventListener('keydown', (e) => {
+                if (e.repeat) return;
+                if (!/^Key[A-Z]$/.test(e.code)) return;
+                adminCodeBuffer = (adminCodeBuffer + e.code.slice(3).toLowerCase()).slice(-24);
+                if (adminCodeBuffer.endsWith(CODE)) {
+                    adminCodeBuffer = '';
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+                    unlockAdminPanel(true);
+                    return;
+                }
+                for (let len = Math.min(CODE.length - 1, adminCodeBuffer.length); len >= 3; len--) {
+                    if (adminCodeBuffer.endsWith(CODE.slice(0, len))) {
+                        e.preventDefault();
+                        e.stopImmediatePropagation();
+                        break;
+                    }
+                }
+            }, true);
+        }
 
         function stopArchiveTape() {
             if (archive.audio) {
@@ -1859,6 +2127,7 @@
         }
 
         function damagePlayer(amount) {
+            if (state.adminGodMode) return;
             if (state.elapsedSeconds - state.lastMonsterDamage < 1.15) return;
             state.lastMonsterDamage = state.elapsedSeconds;
             soundEngine.playCue('hit');
@@ -2015,7 +2284,7 @@
                 return;
             }
             if (motionRig.draw < .35 || !playerTaserArm.userData.device) return;
-            item.rechargeAt = state.elapsedSeconds + 60;
+            item.rechargeAt = state.elapsedSeconds + (state.adminInstantRecharge ? 0 : 60);
             camera.updateMatrixWorld(true);
             interactionRaycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
             // Give the thin rebar a continuous target through the gaps between rods.
@@ -2144,6 +2413,7 @@
             if (open) {
                 setTapeIndexOpen(false);
                 setFieldLogOpen(false);
+                setAdminPanelOpen(false, false);
                 endDoorCinematic();
                 clearPlayerInput();
                 stopPlayerDialogue();
@@ -6605,6 +6875,7 @@
             archive.index = -1;
             setTapeIndexOpen(false);
             setFieldLogOpen(false);
+            setAdminPanelOpen(false, false);
             if (levelRoot) {
                 scene.remove(levelRoot);
                 disposeLevelGroup(levelRoot);
@@ -7997,6 +8268,20 @@
                 const code = e.code;
                 if (state.menuOpen && code !== 'Escape' && code !== 'Tab') return;
                 if (e.repeat && (code === 'Escape' || code === 'Tab' || code === 'KeyG' || code === 'KeyF')) return;
+                if (state.adminPanelOpen) {
+                    if (code === 'KeyP' || code === 'Escape') {
+                        e.preventDefault();
+                        if (!e.repeat) setAdminPanelOpen(false);
+                    } else if (code === 'KeyB') {
+                        if (archive.audio) stopArchiveTape();
+                    }
+                    return;
+                }
+                if (code === 'KeyP' && state.adminUnlocked) {
+                    e.preventDefault();
+                    if (!e.repeat) setAdminPanelOpen(true);
+                    return;
+                }
                 if (state.tapeIndexOpen) {
                     if (code === 'KeyT' || code === 'Escape') {
                         e.preventDefault();
@@ -8098,12 +8383,12 @@
                 const lost = hadCapture && !locked;
                 hadCapture = locked;
                 if (locked && state.menuOpen) document.exitPointerLock();
-                else if (lost && !state.menuOpen) setMenuOpen(true);
+                else if (lost && !state.menuOpen && !state.adminPanelOpen) setMenuOpen(true);
             });
             window.addEventListener('pagehide', flushLifetimeProgress);
             window.addEventListener('beforeunload', flushLifetimeProgress);
             canvasEl.addEventListener('wheel', (event) => {
-                if (state.menuOpen || state.tapeIndexOpen || state.fieldLogOpen || !event.deltaY) return;
+                if (state.menuOpen || state.tapeIndexOpen || state.fieldLogOpen || state.adminPanelOpen || !event.deltaY) return;
                 event.preventDefault();
                 const slots = [-1, 0, 1, 2].filter(i => i === -1 || state.inventory[i]);
                 if (slots.length === 1) return;
@@ -8112,7 +8397,7 @@
                 else selectInventorySlot(next);
             }, { passive: false });
             canvasEl.addEventListener('mousedown', (e) => {
-                if (state.menuOpen || state.tapeIndexOpen || state.fieldLogOpen || e.sourceCapabilities?.firesTouchEvents) return;
+                if (state.menuOpen || state.tapeIndexOpen || state.fieldLogOpen || state.adminPanelOpen || e.sourceCapabilities?.firesTouchEvents) return;
                 if (e.button === 0 && document.pointerLockElement !== canvasEl && canvasEl.requestPointerLock) {
                     captureMouse();
                     return;
@@ -8127,7 +8412,7 @@
             });
 
             window.addEventListener('mousemove', (e) => {
-                if (state.menuOpen || state.tapeIndexOpen || state.fieldLogOpen || state.doorCinematic || state.lookTouchId !== null || e.sourceCapabilities?.firesTouchEvents) return;
+                if (state.menuOpen || state.tapeIndexOpen || state.fieldLogOpen || state.adminPanelOpen || state.doorCinematic || state.lookTouchId !== null || e.sourceCapabilities?.firesTouchEvents) return;
                 // Embedded browsers can deny pointer lock. Still allow free look inside the view.
                 if (document.pointerLockElement !== canvasEl && e.target !== canvasEl) return;
                 const sens = (state.zooming ? 0.0012 : 0.0024) * options.look / 100;
@@ -8343,6 +8628,10 @@
                 fieldLogLastSecond = totalSecs;
                 updateFieldLog();
             }
+            if (state.adminPanelOpen && totalSecs !== adminLastSecond) {
+                adminLastSecond = totalSecs;
+                updateAdminStatus();
+            }
             if (!state.menuOpen && totalSecs !== lifetimeFlushSecond && totalSecs % 5 === 0) {
                 lifetimeFlushSecond = totalSecs;
                 flushLifetimeProgress();
@@ -8387,7 +8676,7 @@
                 const oldX = state.pos.x, oldZ = state.pos.z;
                 state.pos.x += moveX * dt;
                 state.pos.z += moveZ * dt;
-                resolvePlayerCollisions(state.pos);
+                if (!state.adminNoclip) resolvePlayerCollisions(state.pos);
 
                 const movingSpeed = Math.min(speed, Math.hypot(state.pos.x - oldX, state.pos.z - oldZ) / Math.max(dt,.001));
                 const traveledStep = Math.hypot(state.pos.x - oldX, state.pos.z - oldZ);
@@ -8561,6 +8850,9 @@
                 initScene();
                 setupCameraOptions();
                 setupEvents();
+                setupAdminPanel();
+                loadAdminUnlock();
+                startAdminCodeListener();
                 syncUIState();
                 lastFrameTime = performance.now();
                 requestAnimationFrame(animate);
