@@ -1,0 +1,15 @@
+The Backrooms - Level 0 Archival Exploration
+Third-party asset credits:
+
+Pistol model
+  "M1911 pistol" by goldenranger915 (Summer Engine)
+  Source: https://www.summerengine.com/asset-store/library-pistol-1911
+  License: CC0 1.0 Universal (public domain dedication)
+           https://creativecommons.org/publicdomain/zero/1.0/
+  Changes: Re-embedded as base64 GLB for offline use, re-centred, and given a
+           subtle self-illumination lift so it reads under the game's dim
+           lighting and CRT filter. Driven by game code for recoil, reload,
+           muzzle flash, tracer, casing, impact and laser effects.
+
+All other sounds, voices, art and code in this folder are credited in the game's
+own documentation (sounds/audio_sources.txt and the project README).

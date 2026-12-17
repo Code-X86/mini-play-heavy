@@ -11,6 +11,7 @@
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
 
@@ -1091,7 +1092,8 @@
                         <span>NEW LAYOUT</span><strong>REGENERATE [G]</strong>
                     </button>
                 </div>
-                <p class="settings-help crt-text">WASD MOVE · SHIFT SPRINT · SPACE CROUCH · HOLD Q WATCH · HOLD R DOOR / INSPECT · W PUSH · HOLD E PICK UP / TRACK · R SURVEY ROOM TAGS · Z ZOOM · T TAPE INDEX · J FIELD LOG · N RELOAD PISTOL · B STOP TAPE · FILM 3 PROP TYPES TO KEEP ITEMS IF CAUGHT</p>
+                <p class="settings-help crt-text">WASD MOVE · SHIFT SPRINT · SPACE CROUCH · HOLD Q WATCH · HOLD R DOOR / INSPECT · W PUSH · HOLD E PICK UP / TRACK · R SURVEY ROOM TAGS · Z ZOOM · T TAPE INDEX · J FIELD LOG · N RELOAD PISTOL · L LASER SIGHT · B STOP TAPE · FILM 3 PROP TYPES TO KEEP ITEMS IF CAUGHT</p>
+                <p class="settings-help crt-text" id="asset-credit">PISTOL MODEL: “M1911 PISTOL” BY GOLDENRANGER915 (SUMMER ENGINE) — CC0 1.0 · LIGHTING MODIFIED FOR THIS GAME</p>
             </div>
         </div>
     </div>
@@ -1103,6 +1105,7 @@
     <script src="images/rebar_monster.js"></script>
     <script src="images/taser_model.js"></script>
     <script src="images/pistol_model.js"></script>
+    <script src="images/pistol_glb_data.js"></script>
     <script src="images/room_furnishings.js"></script>
     <script>
         'use strict';
@@ -1260,6 +1263,7 @@
             adminGodMode: false,
             adminNoclip: false,
             adminInstantRecharge: false,
+            laserSight: true,
             crouching: false,
             crouchAmount: 0,
             crouchTouch: false,
@@ -1280,6 +1284,8 @@
         let ceilingBounce, levelGroup, flashlight, inspectLight, shadowLight;
         let playerArm, playerTaserArm, playerPistolArm, watchFaceTexture, watchFaceContext;
         let pistolLight = null, casingFx = null;
+        let pistolGltfTemplate = null, pistolGltfMuzzleLocal = null;
+        let laserFx = null;
         let watchLastSecond = -1;
         let watchLastGlitchBucket = -1;
         let watchLastDrawTime = -Infinity;
@@ -1780,7 +1786,7 @@
                 body.appendChild(unlockedNote);
             }
             const controls = document.createElement('div'); controls.className = 'field-log-note';
-            controls.textContent = 'WASD MOVE · SHIFT SPRINT (LOUD) · SPACE CROUCH · Q WATCH · R INSPECT · HOLD E TRACK · T TAPES · J LOG · B STOP TAPE';
+            controls.textContent = 'WASD MOVE · SHIFT SPRINT (LOUD) · SPACE CROUCH · Q WATCH · R INSPECT · HOLD E TRACK · T TAPES · J LOG · L LASER · B STOP TAPE';
             body.appendChild(controls);
         }
         function setFieldLogOpen(open) {
@@ -2371,6 +2377,38 @@
         }
 
         const bulletFx = { remaining: 0, duration: 0.07, lines: null, impact: null, impactLife: 0, impactDuration: 0.12 };
+        const bulletDecals = { list: [], material: null, geo: null, texture: null };
+        function spawnBulletDecal(point) {
+            if (!bulletDecals.material) {
+                const canvas = document.createElement('canvas');
+                canvas.width = 32; canvas.height = 32;
+                const ctx = canvas.getContext('2d');
+                const grad = ctx.createRadialGradient(16, 16, 1, 16, 16, 15);
+                grad.addColorStop(0, 'rgba(7,7,6,0.95)');
+                grad.addColorStop(0.42, 'rgba(15,14,11,0.82)');
+                grad.addColorStop(0.7, 'rgba(38,34,26,0.36)');
+                grad.addColorStop(1, 'rgba(38,34,26,0)');
+                ctx.fillStyle = grad;
+                ctx.beginPath(); ctx.arc(16, 16, 15, 0, Math.PI * 2); ctx.fill();
+                bulletDecals.texture = new THREE.CanvasTexture(canvas);
+                bulletDecals.material = new THREE.MeshBasicMaterial({ map: bulletDecals.texture, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+                bulletDecals.geo = new THREE.PlaneGeometry(1, 1);
+            }
+            if (bulletDecals.list.length >= 36) {
+                const old = bulletDecals.list.shift();
+                scene.remove(old);
+                old.material.dispose();
+            }
+            const mesh = new THREE.Mesh(bulletDecals.geo, bulletDecals.material.clone());
+            const toCamera = camera.position.clone().sub(point).normalize();
+            mesh.position.copy(point).addScaledVector(toCamera, 0.012);
+            mesh.lookAt(camera.position);
+            mesh.rotateZ(Math.random() * Math.PI * 2);
+            mesh.scale.setScalar(0.075 + Math.random() * 0.02);
+            mesh.userData.life = 30;
+            scene.add(mesh);
+            bulletDecals.list.push(mesh);
+        }
         function showBulletTracer(end, hit) {
             if (!bulletFx.lines) {
                 const geometry = new THREE.BufferGeometry();
@@ -2396,6 +2434,7 @@
             bulletFx.lines.material.color.setHex(hit ? 0xffd27a : 0xfff0c0);
             bulletFx.remaining = bulletFx.duration;
             bulletFx.lines.visible = true;
+            if (!hit) spawnBulletDecal(end);
             const impact = bulletFx.impact;
             impact.position.copy(end);
             impact.lookAt(camera.position);
@@ -2415,6 +2454,17 @@
                 bulletFx.impactLife = Math.max(0, bulletFx.impactLife - dt);
                 if (bulletFx.impactLife <= 0) bulletFx.impact.visible = false;
                 else bulletFx.impact.material.opacity = bulletFx.impactLife / bulletFx.impactDuration;
+            }
+            for (let i = bulletDecals.list.length - 1; i >= 0; i--) {
+                const mesh = bulletDecals.list[i];
+                mesh.userData.life -= dt;
+                if (mesh.userData.life <= 0) {
+                    scene.remove(mesh);
+                    mesh.material.dispose();
+                    bulletDecals.list.splice(i, 1);
+                } else {
+                    mesh.material.opacity = Math.min(1, mesh.userData.life / 4);
+                }
             }
         }
 
@@ -7792,12 +7842,10 @@
             const pickup = new THREE.Group();
             pickup.name = 'floor Pistol pickup';
             pickup.rotation.y = pickupKey === 'lobby-pistol' ? Math.PI / 2 - .35 : hashCell(x * 5 + 13, z * 7 - 11) * Math.PI * 2;
-            if (typeof window.createPistolModel === 'function') {
-                const model = window.createPistolModel(THREE);
-                model.scale.setScalar(.5);
-                model.rotation.z = Math.PI / 2;
-                pickup.add(model);
-            }
+            const model = createPistolModelInstance(THREE);
+            model.scale.setScalar(model.userData.pickupScale || 0.5);
+            model.rotation.z = Math.PI / 2;
+            pickup.add(model);
             const bounds = new THREE.Box3().setFromObject(pickup);
             pickup.position.set(x, .003 - bounds.min.y, z);
             return registerPickup(pickup, 'PISTOL', pickupKey, () => {
@@ -8271,14 +8319,37 @@
                 );
                 playerPistolArm.visible = !state.menuOpen && !state.doorCinematic && hand.pistolDraw > .02;
                 const slideMesh = playerPistolArm.userData.slide;
-                if (slideMesh) slideMesh.position.z = Math.max(0, Math.min(1.15, hand.pistolKick)) * 0.095;
+                const recoil = playerPistolArm.userData.slideRecoil;
+                const reloadProgress = reloading ? Math.min(1, Math.max(0, 1 - (selectedItem.reloadUntil - state.elapsedSeconds) / 1.5)) : 0;
+                const lockBack = reloading && selectedItem.ammo <= 0 ? 1 : 0;
+                if (slideMesh) {
+                    if (recoil) slideMesh.position.z = (playerPistolArm.userData.slideBaseZ || 0) + recoil * Math.min(1.15, hand.pistolKick + lockBack);
+                    else slideMesh.position.z = Math.max(0, Math.min(1.15, hand.pistolKick)) * 0.095;
+                }
+                const hammerMesh = playerPistolArm.userData.hammer;
+                if (hammerMesh) {
+                    const cockBack = reloading ? Math.min(1, Math.max(0, (reloadProgress - 0.15) / 0.25)) : 0;
+                    hammerMesh.rotation.x = (playerPistolArm.userData.hammerBaseX || 0) + hand.pistolKick * 0.5 - cockBack * 0.7;
+                }
+                const magazineMesh = playerPistolArm.userData.magazine;
+                if (magazineMesh) {
+                    let magOut = 0, magVisible = true;
+                    if (reloading) {
+                        if (reloadProgress < 0.32) magOut = Math.min(1, reloadProgress / 0.22);
+                        else if (reloadProgress < 0.58) { magOut = 1; magVisible = false; }
+                        else magOut = Math.max(0, 1 - (reloadProgress - 0.58) / 0.28);
+                    }
+                    magazineMesh.visible = magVisible;
+                    magazineMesh.position.y = (playerPistolArm.userData.magazineBaseY || 0) - magOut * 0.11;
+                }
+                updatePistolLaser(equippedPistol && playerPistolArm.visible && state.laserSight);
                 const flash = playerPistolArm.userData.flash;
                 if (flash) {
                     flash.visible = hand.pistolFlash > 0 && !reloading;
                     if (flash.visible) flash.rotation.z = Math.random() * Math.PI * 2;
                 }
                 if (pistolLight) pistolLight.intensity = hand.pistolFlash > 0 ? 2.4 : 0;
-            } else if (pistolLight) pistolLight.intensity = 0;
+            } else if (pistolLight) { pistolLight.intensity = 0; if (laserFx) { laserFx.line.visible = false; laserFx.dot.visible = false; } }
             if (casingFx && casingFx.visible) {
                 const casing = casingFx.userData;
                 casing.life -= dt;
@@ -8365,6 +8436,128 @@
             return root;
         }
 
+        // Loads the CC0 "M1911 pistol" GLB by goldenranger915 (Summer Engine) from the embedded copy.
+        // Falls back to the procedural pistol in images/pistol_model.js if parsing is unavailable.
+        function prepareGltfPistol(callback) {
+            let finished = false;
+            const done = (ok) => {
+                if (finished) return;
+                finished = true;
+                if (!ok) console.warn('M1911 Pistol GLB unavailable; using procedural fallback pistol.');
+                callback();
+            };
+            try {
+                if (!window.__PISTOL_GLB_B64 || typeof THREE.GLTFLoader !== 'function') { done(false); return; }
+                const binary = atob(window.__PISTOL_GLB_B64);
+                const bytes = new Uint8Array(binary.length);
+                for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+                new THREE.GLTFLoader().parse(bytes.buffer, '', (gltf) => {
+                    try {
+                        const raw = gltf.scene;
+                        raw.updateMatrixWorld(true);
+                        // The M1911 model already points -Z; just centre it at its bounding-box centre.
+                        const preBox = new THREE.Box3().setFromObject(raw);
+                        const center = preBox.getCenter(new THREE.Vector3());
+                        raw.position.sub(center);
+                        const pivot = new THREE.Group();
+                        pivot.name = 'M1911 Pistol';
+                        pivot.add(raw);
+                        pivot.updateMatrixWorld(true);
+                        const finalBox = new THREE.Box3().setFromObject(pivot);
+                        // Muzzle sits at the front of the slide/barrel (front upper region of the mesh).
+                        pistolGltfMuzzleLocal = new THREE.Vector3(0.0, 0.059 - center.y, finalBox.min.z - 0.004);
+                        // Gentle self-illumination lift from the base-colour map so the PBR pistol reads
+                        // clearly under the game's dim lighting and CRT filter (geometry/textures unchanged).
+                        const tunedMaterials = new Map();
+                        raw.traverse(part => {
+                            if (!part.isMesh) return;
+                            part.castShadow = true; part.receiveShadow = true;
+                            const baseMat = part.material;
+                            if (!tunedMaterials.has(baseMat.uuid)) {
+                                const mat = baseMat.clone();
+                                if (mat.name === 'WPN_1911' || mat.name === 'WPN_1911.001') {
+                                    if (mat.map) {
+                                        mat.emissive = new THREE.Color(0xffffff);
+                                        mat.emissiveMap = mat.map;
+                                        mat.emissiveIntensity = 0.17;
+                                    }
+                                    if (mat.color) mat.color.multiplyScalar(1.08);
+                                } else if (mat.name === 'WPN_ATT_GlowSight.006') {
+                                    mat.toneMapped = false;
+                                }
+                                tunedMaterials.set(baseMat.uuid, mat);
+                            }
+                            part.material = tunedMaterials.get(baseMat.uuid);
+                        });
+                        pistolGltfTemplate = pivot;
+                        done(true);
+                    } catch (e) { console.warn('M1911 Pistol setup failed', e); done(false); }
+                }, (err) => { console.warn('M1911 Pistol parse failed', err); done(false); });
+                setTimeout(() => done(false), 6000);
+            } catch (e) { console.warn('M1911 Pistol loader failed', e); done(false); }
+        }
+
+        function createPistolModelInstance(THREE) {
+            if (pistolGltfTemplate) {
+                const gun = pistolGltfTemplate.clone(true);
+                gun.userData = {
+                    isGltf: true,
+                    slide: null, hammer: null, magazine: null,
+                    viewScale: 3.2,
+                    pickupScale: 1.8
+                };
+                gun.traverse(part => { if (part.isMesh) { part.castShadow = true; part.receiveShadow = true; } });
+                const muzzle = new THREE.Object3D();
+                muzzle.position.copy(pistolGltfMuzzleLocal);
+                gun.add(muzzle);
+                gun.userData.muzzle = muzzle;
+                return gun;
+            }
+            return window.createPistolModel(THREE);
+        }
+
+        function updatePistolLaser(active) {
+            if (!laserFx) {
+                const geo = new THREE.BufferGeometry();
+                geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+                const mat = new THREE.LineBasicMaterial({ color: 0xff2418, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+                laserFx = { line: new THREE.Line(geo, mat), dot: null };
+                laserFx.line.frustumCulled = false;
+                scene.add(laserFx.line);
+                const dotMat = new THREE.MeshBasicMaterial({ color: 0xff2c1c, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide });
+                laserFx.dot = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), dotMat);
+                laserFx.dot.frustumCulled = false;
+                scene.add(laserFx.dot);
+            }
+            const emitter = playerPistolArm?.userData?.laserEmitter;
+            if (!active || !state.laserSight || !emitter || !playerPistolArm.visible) {
+                laserFx.line.visible = false; laserFx.dot.visible = false; return;
+            }
+            const start = emitter.getWorldPosition(new THREE.Vector3());
+            camera.updateMatrixWorld(true);
+            const origin = new THREE.Vector3(), dir = new THREE.Vector3();
+            camera.getWorldPosition(origin); camera.getWorldDirection(dir);
+            let closest = 36;
+            const ray = new THREE.Ray(origin, dir);
+            for (const b of state.colliders) {
+                if ((!b.isWall && !b.isDoorCollider) || b.enabled === false) continue;
+                aimBounds.min.set(b.minX, 0, b.minZ); aimBounds.max.set(b.maxX, CONFIG.wallHeight, b.maxZ);
+                if (ray.intersectBox(aimBounds, aimPoint)) closest = Math.min(closest, origin.distanceTo(aimPoint));
+            }
+            if (dir.y < -0.0001) closest = Math.min(closest, origin.y / -dir.y);
+            if (dir.y > 0.0001) closest = Math.min(closest, (CONFIG.wallHeight - origin.y) / dir.y);
+            const end = origin.clone().addScaledVector(dir, closest);
+            const positions = laserFx.line.geometry.attributes.position;
+            positions.setXYZ(0, start.x, start.y, start.z);
+            positions.setXYZ(1, end.x, end.y, end.z);
+            positions.needsUpdate = true;
+            laserFx.line.visible = true;
+            laserFx.dot.position.copy(end);
+            laserFx.dot.scale.setScalar(closest > 15 ? 0.03 : closest > 6 ? 0.045 : 0.06);
+            laserFx.dot.lookAt(camera.position);
+            laserFx.dot.visible = true;
+        }
+
         function createPlayerPistolViewmodel() {
             const root = new THREE.Group();
             root.name = 'First person Pistol and partial arm';
@@ -8398,15 +8591,26 @@
             const thumb = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 7), glove);
             thumb.scale.set(0.66, 0.8, 0.62); thumb.position.set(0.11, 0.33, 0.36); forearm.add(thumb);
 
-            if (typeof window.createPistolModel === 'function') {
-                const pistol = window.createPistolModel(THREE);
+            const pistol = createPistolModelInstance(THREE);
+            if (pistol) {
+                const isGltf = !!pistol.userData.isGltf;
                 pistol.name = 'Held Pistol';
                 root.userData.device = pistol;
-                pistol.position.set(0.33, -0.255, -0.62);
-                pistol.rotation.set(-0.03, 0.30, -0.03);
-                pistol.scale.multiplyScalar(0.72);
+                root.userData.isGltf = isGltf;
+                if (isGltf) {
+                    pistol.position.set(0.30, -0.25, -0.64);
+                    pistol.rotation.set(-0.03, 0.30, -0.04);
+                    pistol.scale.multiplyScalar(pistol.userData.viewScale || 3.6);
+                } else {
+                    pistol.position.set(0.33, -0.255, -0.62);
+                    pistol.rotation.set(-0.03, 0.30, -0.03);
+                    pistol.scale.multiplyScalar(0.72);
+                }
                 pistol.traverse(part => { part.castShadow = false; });
                 root.add(pistol);
+                const muzzlePos = pistol.userData.muzzle
+                    ? pistol.userData.muzzle.position.clone()
+                    : new THREE.Vector3(0, 0.192, -0.56);
 
                 const flashCanvas = document.createElement('canvas');
                 flashCanvas.width = 64; flashCanvas.height = 64;
@@ -8425,17 +8629,32 @@
                 }
                 fctx.closePath(); fctx.fill();
                 const flashMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(flashCanvas), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
-                const flash = new THREE.Mesh(new THREE.PlaneGeometry(0.30, 0.30), flashMat);
-                flash.position.set(0, 0.192, -0.585);
+                const flashSize = isGltf ? 0.088 : 0.30;
+                const flash = new THREE.Mesh(new THREE.PlaneGeometry(flashSize, flashSize), flashMat);
+                flash.position.set(muzzlePos.x, muzzlePos.y, muzzlePos.z + (isGltf ? 0.022 : -0.03));
                 flash.visible = false;
                 flash.renderOrder = 4;
                 pistol.add(flash);
                 root.userData.flash = flash;
+                const laserEmitter = new THREE.Object3D();
+                laserEmitter.position.set(muzzlePos.x, muzzlePos.y - (isGltf ? 0.028 : 0.06), muzzlePos.z - (isGltf ? 0.02 : 0.015));
+                pistol.add(laserEmitter);
+                root.userData.laserEmitter = laserEmitter;
                 root.userData.slide = pistol.userData.slide || null;
-                const muzzle = new THREE.Object3D();
-                muzzle.position.set(0, 0.192, -0.55);
-                pistol.add(muzzle);
-                root.userData.muzzle = muzzle;
+                root.userData.hammer = pistol.userData.hammer || null;
+                root.userData.magazine = pistol.userData.magazine || null;
+                root.userData.slideBaseZ = pistol.userData.slideBaseZ || 0;
+                root.userData.slideRecoil = pistol.userData.slideRecoil || 0;
+                root.userData.hammerBaseX = pistol.userData.hammerBaseX || 0;
+                root.userData.magazineBaseY = pistol.userData.magazineBaseY || 0;
+                if (pistol.userData.muzzle) {
+                    root.userData.muzzle = pistol.userData.muzzle;
+                } else {
+                    const muzzle = new THREE.Object3D();
+                    muzzle.position.copy(muzzlePos);
+                    pistol.add(muzzle);
+                    root.userData.muzzle = muzzle;
+                }
             }
             return root;
         }
@@ -8870,6 +9089,11 @@
                         const heldItem = state.inventory[state.selectedSlot];
                         if (heldItem && heldItem.type === 'pistol') startPistolReload(heldItem);
                         else showToast('NO PISTOL EQUIPPED');
+                    }
+                } else if (code === 'KeyL') {
+                    if (!e.repeat) {
+                        state.laserSight = !state.laserSight;
+                        showToast('LASER SIGHT ' + (state.laserSight ? 'ON' : 'OFF'));
                     }
                 } else if (code === 'KeyB') {
                     if (archive.audio) stopArchiveTape();
@@ -9380,19 +9604,22 @@
         }
 
         window.onload = function () {
-            try {
-                initScene();
-                setupCameraOptions();
-                setupEvents();
-                setupAdminPanel();
-                loadAdminUnlock();
-                startAdminCodeListener();
-                syncUIState();
-                lastFrameTime = performance.now();
-                requestAnimationFrame(animate);
-            } catch (err) {
-                console.error('Backrooms init error:', err);
-            }
+            const startGame = function () {
+                try {
+                    initScene();
+                    setupCameraOptions();
+                    setupEvents();
+                    setupAdminPanel();
+                    loadAdminUnlock();
+                    startAdminCodeListener();
+                    syncUIState();
+                    lastFrameTime = performance.now();
+                    requestAnimationFrame(animate);
+                } catch (err) {
+                    console.error('Backrooms init error:', err);
+                }
+            };
+            prepareGltfPistol(startGame);
         };
     </script>
 </body>
