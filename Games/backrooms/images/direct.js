@@ -10,7 +10,7 @@ const Direct = (() => {
   const FULL = '{"t":"full"}', POSSIBLE = typeof RTCPeerConnection === 'function';
   // Public STUN servers tell a browser its address outside its own network. Nothing else goes there.
   const ICE = { iceServers: [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }] };
-  const HEAD_START = 4000, ANSWER = 9000;   // ms for the direct way alone, ms for the host to answer on the other
+  const HEAD_START = 4000, ANSWER = 12000;   // ms for the direct way alone, ms for the host to answer on the other
   const plain = peer => ({ type: peer.localDescription.type, sdp: peer.localDescription.sdp });
   const pick = length => [...crypto.getRandomValues(new Uint32Array(length))].map(v => LETTERS[v % LETTERS.length]).join('');
   const tidy = text => String(text || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -76,7 +76,7 @@ const Direct = (() => {
     const room = Room.create({ most }), token = pick(12), peers = new Set();
     let code = pick(LENGTH), service = null, way = null, started = false, over = false, timer = 0;
     const found = { direct: false, relay: false };
-    const late = setTimeout(() => { if (!started) { stop(); failed('MATCHMAKING SERVICE NOT REACHABLE'); } }, 15000);
+    const late = setTimeout(() => { if (!started) { stop(); failed('MATCHMAKING SERVICE NOT REACHABLE'); } }, 25000);
     // One of the two ways is enough to be found.
     function reach(which, yes) {
       if (over) return;
@@ -157,6 +157,7 @@ const Direct = (() => {
     const code = tidy(text), socket = { readyState: 0, relayed: false, reason: '', onmessage: null, onclose: null, send: () => {}, close: () => end('') };
     let straight = null, around = null, over = false, unknown = false;
     const soon = setTimeout(goAround, HEAD_START);
+    if (Relay.possible) Relay.prepare(code).catch(() => {});   // so that the way round is ready when it is needed
     function end(reason) {
       if (over) return;
       over = true;
@@ -190,10 +191,11 @@ const Direct = (() => {
       let silent = 0;
       const way = Relay.join(code, {
         open() { clearTimeout(silent); open((data, spare) => way.send(data, spare), true); },
+        // Only the host is timed. The time this device needs to get as far as this does not count.
+        asked() { clearTimeout(silent); silent = setTimeout(() => { unknown = true; way.close(); lost('around', ''); }, ANSWER); },
         hear, gone(reason) { clearTimeout(silent); lost('around', reason); }
       });
       around = { close() { clearTimeout(silent); way.close(); } };
-      silent = setTimeout(() => { unknown ||= way.reached; way.close(); lost('around', ''); }, ANSWER);
     }
 
     function goStraight() {

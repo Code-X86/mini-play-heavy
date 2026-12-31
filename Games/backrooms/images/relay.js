@@ -8,15 +8,30 @@ const Relay = (() => {
   const SERVICE = 'wss://broker.emqx.io:8084/mqtt';
   const GAP = 125, BEAT = 2000, ASK = 450;           // ms between parcels, signs of life, repeated questions
   const LARGEST = 90000, KEPT = 400, PART = 15000;   // characters in a parcel, parcels kept for repeating, characters in a part
-  const QUIET = 15000, QUIET_HIDDEN = 130000;        // ms without a sign of life; browsers slow down hidden pages
+  // ms without a sign of life. A slow computer can stand still for 20 seconds while a game begins, and
+  // browsers slow down hidden pages. Whoever closes the page is reported at once by the service.
+  const QUIET = 45000, QUIET_HIDDEN = 130000;
   const possible = typeof WebSocket === 'function' && !!(globalThis.crypto && crypto.subtle);
   const bytes = new TextEncoder(), letters = new TextDecoder();
   const name = () => [...crypto.getRandomValues(new Uint8Array(6))].map(v => v.toString(16).padStart(2, '0')).join('');
 
+  // Making the key is slow on purpose, against guessing. A busy computer can need a second or
+  // more for it, so it is begun early with prepare() and made once for each code.
+  let made = { code: '', secret: null };
+  function prepare(code) {
+    if (made.code !== code) {
+      const secret = secrets(code), mine = made = { code, secret };
+      secret.catch(() => { if (made === mine) made = { code: '', secret: null }; });
+    }
+    return made.secret;
+  }
   async function secrets(code) {
     const from = await crypto.subtle.importKey('raw', bytes.encode(code), 'PBKDF2', false, ['deriveBits']);
-    const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: bytes.encode('backrooms-level0'), iterations: 200000 }, from, 384));
-    return { key: await crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']), topic: 'br0/' + [...bits.slice(32)].map(v => v.toString(16).padStart(2, '0')).join('') };
+    // 256 bits are one round of the work; asking for more would double it. 50000 take a laptop about a second.
+    const root = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: bytes.encode('backrooms-level0'), iterations: 50000 }, from, 256);
+    const part = async use => new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array([...new Uint8Array(root), ...bytes.encode(use)])));
+    const topic = (await part('topic')).slice(0, 16);
+    return { key: await crypto.subtle.importKey('raw', await part('key'), 'AES-GCM', false, ['encrypt', 'decrypt']), topic: 'br1/' + [...topic].map(v => v.toString(16).padStart(2, '0')).join('') };
   }
 
   // ---------------------------------------------------------------- MQTT 3.1.1, as much as is needed
@@ -34,9 +49,8 @@ const Relay = (() => {
   // One connection. inbox, outbox: '/up' to the host, '/down' from the host. last: what the others
   // are told when it breaks. on: open(), hear(message), gone().
   function connect(code, inbox, outbox, last, on) {
-    let socket = null, over = false, key = null, topic = '', sending = Promise.resolve(), hearing = Promise.resolve(), waiting = new Uint8Array(0);
+    let socket = null, over = false, late = 0, key = null, topic = '', sending = Promise.resolve(), hearing = Promise.resolve(), waiting = new Uint8Array(0);
     const end = () => { if (over) return; over = true; clearTimeout(late); try { socket?.close(); } catch (e) { /* closed already */ } on.gone(); };
-    const late = setTimeout(end, 12000);
     async function seal(message) {
       const iv = crypto.getRandomValues(new Uint8Array(12)), body = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, bytes.encode(JSON.stringify(message))));
       const all = new Uint8Array(12 + body.length);
@@ -66,9 +80,10 @@ const Relay = (() => {
       }
     }
     (async () => {
-      ({ key, topic } = await secrets(code));
+      ({ key, topic } = await prepare(code));
       const will = await seal(last);
       if (over) return;
+      late = setTimeout(end, 12000);
       socket = new WebSocket(SERVICE, 'mqtt');
       socket.binaryType = 'arraybuffer';
       socket.onopen = () => socket.send(packet(0x10, word('MQTT'), [4, 6, 0, 120], word('br0' + name()), word(topic + outbox), [will.length >> 8, will.length & 255], will));
@@ -241,13 +256,13 @@ const Relay = (() => {
     };
   }
 
-  // For those who join: open(), hear(text), gone(reason, met). met: the room was there. reached: the
-  // service has answered, whether or not there is a host.
-  function join(code, { open, hear, gone }) {
+  // For those who join: open(), hear(text), gone(reason, met), asked(). met: the room was there.
+  // asked: the service has answered and the host is being called. reached: the same, to be read.
+  function join(code, { open, hear, gone, asked }) {
     const id = name();
     let met = false, reached = false, over = false, heard = performance.now(), hidden = false, hello = 0;
     const line = connect(code, '/down', '/up', { g: id, x: 1 }, {
-      open() { reached = true; heard = performance.now(); const call = () => { if (!met && !over) line.post({ g: id, hi: 1 }); }; call(); hello = setInterval(call, 2500); },
+      open() { reached = true; heard = performance.now(); const call = () => { if (!met && !over) line.post({ g: id, hi: 1 }); }; call(); hello = setInterval(call, 2500); asked?.(); },
       hear(m) {
         const note = m.n && m.n[id];
         if (note === 'full') { end('THE ROOM IS FULL'); return; }
@@ -274,5 +289,5 @@ const Relay = (() => {
     function end(reason) { if (over) return; stop(); gone(reason, met); }
     return { send(text, spare) { if (met && !over) split(text, part => voice.say(0, part, spare)); }, close() { if (!over) stop(); }, get reached() { return reached; } };
   }
-  return { possible, host, join };
+  return { possible, prepare, host, join };
 })();
