@@ -89,7 +89,7 @@ const Net = (() => {
     note = '';
     const how = line = { kind: 'host', tries: 0, code: '' };
     hosting = Direct.host({
-      ready(code, own) { how.code = code; attach(own, how); lobby(); },
+      ready(code, own, relayed) { how.code = code; how.relayed = relayed; attach(own, how); lobby(); },
       failed(why) { if (line === how) { line = hosting = null; note = why; lobby(); } },
       reachable(yes) { how.hidden = !yes; lobby(); }
     });
@@ -102,6 +102,23 @@ const Net = (() => {
     how.open = () => joinRoom(code);
     attach(Direct.join(code), how);
     lobby();
+  }
+  // The address of a server.js in the local network, as its window shows it. Private addresses only.
+  function networkAddress(text) {
+    const found = /^(?:http:\/\/)?(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?::(\d{1,5}))?\/?$/i.exec(text.trim());
+    if (!found) return null;
+    const [a, b, c, d] = found.slice(1, 5).map(Number), port = Number(found[5] || 8188);
+    if (Math.max(a, b, c, d) > 255 || port < 1 || port > 65535) return null;
+    const near = a === 10 || a === 127 || a === 192 && b === 168 || a === 172 && b >= 16 && b < 32 || a === 169 && b === 254 || a === 100 && b >= 64 && b < 128;
+    return near ? 'http://' + [a, b, c, d].join('.') + ':' + port + '/' : null;
+  }
+  // What to do next, below the status line.
+  function advice() {
+    if (on && line.kind === 'server') return addresses.length ? 'JOIN FROM ANOTHER COMPUTER: ' + addresses[0].replace('http://', '') : '';
+    if (on && line.hidden) return line.relayed ? 'CONNECTION TO THE WEBSITE LOST. TRYING AGAIN…' : 'MATCHMAKING SERVICE NOT REACHABLE. NEW PLAYERS HAVE TO WAIT.';
+    if (on && line.kind === 'host' && !line.relayed && !others.size) return 'SOME NETWORKS STOP DEVICES FROM CONNECTING TO EACH OTHER. IF THE CODE FAILS, OPEN THE GAME ON ITS WEBSITE ON BOTH DEVICES.';
+    if (!line && note === 'COULD NOT CONNECT') return 'THIS DEVICE CANNOT REACH THE HOST DIRECTLY. OPEN THE GAME ON ITS WEBSITE ON BOTH DEVICES, OR ENTER THE ADDRESS OF A GAME SERVER.';
+    return '';
   }
   function disconnect() {
     const old = socket;
@@ -261,7 +278,8 @@ const Net = (() => {
     $('lobby-stop').textContent = !on ? 'CANCEL' : line.kind === 'host' ? 'STOP SERVER' : 'LEAVE';
     $('lobby-room').hidden = !on || !line.code;
     $('lobby-code').textContent = line?.code || '';
-    $('lobby-address').hidden = !on || line.kind !== 'server' && !line.hidden;
+    $('lobby-address').textContent = advice();
+    $('lobby-address').hidden = !$('lobby-address').textContent;
     const field = $('lobby-name');
     if (document.activeElement !== field) field.value = on && mine ? mine.name : saved('backrooms.name') || '';
     if (!on) return;
@@ -278,7 +296,6 @@ const Net = (() => {
     fire.checked = rules.friendly;
     fire.disabled = me !== host;
     $('lobby-fire-value').textContent = rules.friendly ? 'ON' : 'OFF';
-    $('lobby-address').textContent = line.kind !== 'server' ? 'MATCHMAKING SERVICE NOT REACHABLE. NEW PLAYERS HAVE TO WAIT.' : addresses.length ? 'JOIN FROM ANOTHER COMPUTER: ' + addresses[0].replace('http://', '') : '';
   }
 
   // The names and the health of the others, below the status line.
@@ -309,12 +326,14 @@ const Net = (() => {
     $('lobby-stop').addEventListener('click', disconnect);
     $('lobby-join').addEventListener('submit', event => {
       event.preventDefault();
-      const code = Direct.tidy($('lobby-enter').value);
-      if (code.length === Direct.LENGTH) joinRoom(code); else { note = 'THE CODE HAS ' + Direct.LENGTH + ' CHARACTERS'; lobby(); }
+      const text = $('lobby-enter').value, address = networkAddress(text), code = Direct.tidy(text);
+      if (address) { note = 'OPENING ' + address.slice(7, -1); lobby(); location.href = address; }
+      else if (/[.:]/.test(text)) { note = 'NOT A NETWORK ADDRESS'; lobby(); }
+      else if (code.length === Direct.LENGTH) joinRoom(code); else { note = 'THE CODE HAS ' + Direct.LENGTH + ' CHARACTERS'; lobby(); }
     });
     // Closing the page ends the connection at once instead of after a wait.
     window.addEventListener('pagehide', () => { if (line && line.kind !== 'server') disconnect(); });
-    if (location.protocol.startsWith('http')) toServer();
+    if (location.protocol.startsWith('http')) { toServer(); lobby(); }
   }
 
   // ------------------------------------------------------------ from place to place
