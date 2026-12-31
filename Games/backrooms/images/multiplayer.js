@@ -89,7 +89,7 @@ const Net = (() => {
     note = '';
     const how = line = { kind: 'host', tries: 0, code: '' };
     hosting = Direct.host({
-      ready(code, own, relayed) { how.code = code; how.relayed = relayed; attach(own, how); lobby(); },
+      ready(code, own) { how.code = code; attach(own, how); lobby(); },
       failed(why) { if (line === how) { line = hosting = null; note = why; lobby(); } },
       reachable(yes) { how.hidden = !yes; lobby(); }
     });
@@ -115,9 +115,9 @@ const Net = (() => {
   // What to do next, below the status line.
   function advice() {
     if (on && line.kind === 'server') return addresses.length ? 'JOIN FROM ANOTHER COMPUTER: ' + addresses[0].replace('http://', '') : '';
-    if (on && line.hidden) return line.relayed ? 'CONNECTION TO THE WEBSITE LOST. TRYING AGAIN…' : 'MATCHMAKING SERVICE NOT REACHABLE. NEW PLAYERS HAVE TO WAIT.';
-    if (on && line.kind === 'host' && !line.relayed && !others.size) return 'SOME NETWORKS STOP DEVICES FROM CONNECTING TO EACH OTHER. IF THE CODE FAILS, OPEN THE GAME ON ITS WEBSITE ON BOTH DEVICES.';
-    if (!line && note === 'COULD NOT CONNECT') return 'THIS DEVICE CANNOT REACH THE HOST DIRECTLY. OPEN THE GAME ON ITS WEBSITE ON BOTH DEVICES, OR ENTER THE ADDRESS OF A GAME SERVER.';
+    if (on && line.hidden) return 'MATCHMAKING SERVICE NOT REACHABLE. NEW PLAYERS HAVE TO WAIT.';
+    if (on && socket.relayed) return 'THIS NETWORK KEEPS DEVICES APART. CONNECTED THROUGH A PUBLIC RELAY, WITH A SLIGHT DELAY.';
+    if (!line && note === 'COULD NOT CONNECT') return 'NEITHER THE HOST NOR THE PUBLIC RELAY CAN BE REACHED FROM THIS NETWORK.';
     return '';
   }
   function disconnect() {

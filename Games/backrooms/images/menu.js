@@ -8,7 +8,7 @@ const Menu = (() => {
     ...['shaders/CopyShader', 'postprocessing/EffectComposer', 'postprocessing/RenderPass', 'postprocessing/ShaderPass', 'loaders/GLTFLoader'].map(name => CDN + name + '.js'),
     ...['footstep_buffers', 'level_zero_tapes', 'rebar_recordings', 'effects'].map(name => 'sounds/' + name + '.js'),
     ...['wall_art', 'taser_model', 'pistol_model', 'pistol_glb_data', 'room_furnishings', 'pistol_viewmodel', 'pistol_parts', 'gun_kit', 'm4a1', 'shotgun', 'field_arms', 'floor_hole', 'pool_slide', 'drain_monster',
-      'water_park', 'pool_halls', 'great_halls', 'pool_props', 'poolrooms', 'courtyard_rooms', 'courtyard', 'still_water', 'zombie', 'zombies', 'ragdoll', 'player_avatar', 'room', 'direct', 'multiplayer', 'zombies_mode', 'game'].map(name => 'images/' + name + '.js')
+      'water_park', 'pool_halls', 'great_halls', 'pool_props', 'poolrooms', 'courtyard_rooms', 'courtyard', 'still_water', 'zombie', 'zombies', 'ragdoll', 'player_avatar', 'room', 'relay', 'direct', 'multiplayer', 'zombies_mode', 'game'].map(name => 'images/' + name + '.js')
   ];
   const $ = id => document.getElementById(id), body = document.body, PAGES = ['main', 'saves', 'games', 'settings'];
   // ready: the game has been loaded. started: something of it has been begun. busy: about to begin.

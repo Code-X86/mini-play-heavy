@@ -1,14 +1,16 @@
-// Games hosted from the page itself: the browser that starts one is the server, and a room code
-// finds it. On a website with a relay (relay.js) everything goes through that, over the same
-// connection as the page, so it works wherever the page does. Elsewhere the others connect straight
-// to the host (WebRTC): the public PeerJS service passes the first few messages between two browsers
-// that do not know each other's address yet, and nothing after that.
+// Games hosted from the page itself: the browser that starts one is the server, and the others
+// connect straight to it (WebRTC). A room code finds it: the public PeerJS service passes the
+// first few messages between two browsers that do not know each other's address yet, and nothing
+// after that. Where the network keeps the two apart, the messages go by way of relay.js instead.
 const Direct = (() => {
   'use strict';
   const BROKER = 'wss://0.peerjs.com/peerjs?key=peerjs&version=1.5.4', PREFIX = 'backrooms-level0-';
   // No letters or digits that look alike.
   const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', LENGTH = 6, PART = 15000;
-  const FULL = '{"t":"full"}', RELAY = '/api/backrooms/ws', ONLINE = /^https?:$/.test(location.protocol), DIRECT = typeof RTCPeerConnection === 'function';
+  const FULL = '{"t":"full"}', POSSIBLE = typeof RTCPeerConnection === 'function';
+  // Public STUN servers tell a browser its address outside its own network. Nothing else goes there.
+  const ICE = { iceServers: [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }] };
+  const HEAD_START = 4000, ANSWER = 9000;   // ms for the direct way alone, ms for the host to answer on the other
   const plain = peer => ({ type: peer.localDescription.type, sdp: peer.localDescription.sdp });
   const pick = length => [...crypto.getRandomValues(new Uint32Array(length))].map(v => LETTERS[v % LETTERS.length]).join('');
   const tidy = text => String(text || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -37,133 +39,64 @@ const Direct = (() => {
   // All addresses go into one message, so there is only one to send each way.
   const gathered = peer => new Promise(done => {
     if (peer.iceGatheringState === 'complete') { done(); return; }
-    setTimeout(done, 2500);
+    setTimeout(done, 1500);
+    // The first outside address is enough; the answers of further servers say the same.
+    peer.addEventListener('icecandidate', ({ candidate }) => { if (candidate?.type === 'srflx') setTimeout(done, 60); });
     peer.addEventListener('icegatheringstatechange', () => { if (peer.iceGatheringState === 'complete') done(); });
   });
 
-  // Long messages go in parts: '+' more to come, '.' the last one.
-  function split(text, send) {
-    if (text.length <= PART) { send(text); return; }
-    for (let i = 0; i < text.length; i += PART) send((i + PART < text.length ? '+' : '.') + text.slice(i, i + PART));
-  }
-  function joiner(onText, tooLong) {
-    let parts = '';
-    return data => {
+  // A data channel that takes messages of any length: long ones go in parts ('+' more to come, '.' last).
+  function wrap(channel, peer, onText, onClose) {
+    let parts = '', over = false;
+    const end = () => { if (over) return; over = true; try { peer.close(); } catch (e) { /* closed already */ } onClose(); };
+    channel.onmessage = ({ data }) => {
+      if (over || typeof data !== 'string') return;
       if (data[0] !== '+' && data[0] !== '.') { onText(data); return; }
       parts += data.slice(1);
-      if (parts.length > 4 * Room.LONGEST) { parts = ''; tooLong(); return; }
+      if (parts.length > 4 * Room.LONGEST) { end(); return; }
       if (data[0] === '.') { const text = parts; parts = ''; onText(text); }
     };
-  }
-
-  // The line to the relay. answer(m): its reply to the first message. absent(): there is none here.
-  function relay(first, { answer, hear, absent, gone }) {
-    let line, met = false, over = false;
-    const end = () => { if (over) return; over = true; clearTimeout(late); if (met) gone(); else absent(); };
-    const late = setTimeout(() => { if (!met) { end(); line?.close(); } }, 7000);
-    try { line = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + RELAY); } catch (e) { setTimeout(end); return { send() {}, close() { over = true; }, get waiting() { return 0; } }; }
-    line.onopen = () => line.send(JSON.stringify(first));
-    line.onmessage = ({ data }) => {
-      if (over || typeof data !== 'string') return;
-      if (met) { hear(data); return; }
-      met = true;
-      clearTimeout(late);
-      let m = {};
-      try { m = JSON.parse(data); } catch (e) { /* not a relay */ }
-      answer(m);
-    };
-    line.onclose = end;
-    return {
-      send(text) { if (line.readyState === 1) line.send(text); },
-      close() { over = true; clearTimeout(late); line.close(); },
-      get waiting() { return line.bufferedAmount; }
-    };
-  }
-
-  // A data channel that takes messages of any length.
-  function wrap(channel, peer, onText, onClose) {
-    let over = false;
-    const end = () => { if (over) return; over = true; try { peer.close(); } catch (e) { /* closed already */ } onClose(); };
-    const take = joiner(onText, end);
-    channel.onmessage = ({ data }) => { if (!over && typeof data === 'string') take(data); };
     channel.onclose = end;
     peer.addEventListener('connectionstatechange', () => { if (peer.connectionState === 'failed' || peer.connectionState === 'closed') end(); });
     return {
       send(text, spare) {
         if (over || channel.readyState !== 'open' || spare && channel.bufferedAmount > 200000) return;
-        try { split(text, part => channel.send(part)); } catch (e) { end(); }
+        try {
+          if (text.length <= PART) { channel.send(text); return; }
+          for (let i = 0; i < text.length; i += PART) channel.send((i + PART < text.length ? '+' : '.') + text.slice(i, i + PART));
+        } catch (e) { end(); }
       },
       close: end
     };
   }
 
-  // Starts a room in this browser. ready(code, socket, relayed) once it can be found; socket is this
+  // Starts a room in this browser. ready(code, socket) once it can be found; socket is this
   // player's own way in and behaves like a WebSocket.
   function host({ most = 8, ready, failed, reachable }) {
     const room = Room.create({ most }), token = pick(12), peers = new Set();
-    let code = pick(LENGTH), service = null, started = false, over = false, timer = 0, late = 0;
-
-    // Through the relay: one line for everybody. A message for several players goes up once.
-    let through = null, key = '', letters = [];
-    const guests = new Map();
-    function post(id, text, spare) {
-      const last = letters[letters.length - 1];
-      if (last && last.text === text) { last.to.push(id); return; }
-      if (letters.push({ to: [id], text, spare }) === 1) queueMicrotask(() => {
-        const all = letters;
-        letters = [];
-        for (const { to, text, spare } of all) {
-          if (spare && through.waiting > 200000) continue;
-          const head = to.join(',') + (spare && text.length <= PART ? '~|' : '|');
-          split(text, part => through.send(head + part));
-        }
-      });
+    let code = pick(LENGTH), service = null, way = null, started = false, over = false, timer = 0;
+    const found = { direct: false, relay: false };
+    const late = setTimeout(() => { if (!started) { stop(); failed('MATCHMAKING SERVICE NOT REACHABLE'); } }, 15000);
+    // One of the two ways is enough to be found.
+    function reach(which, yes) {
+      if (over) return;
+      found[which] = yes;
+      reachable?.(found.direct || found.relay);
+      if (!yes || started) return;
+      clearTimeout(late);
+      started = true;
+      ready(code, own());
     }
-    function goodbye() {
-      for (const guest of guests.values()) if (guest.p) room.leave(guest.p);
-      guests.clear();
-    }
-    function open() {
-      const again = { host: 1 };
-      if (key) Object.assign(again, { code, key });
-      through = relay(again, {
-        answer(m) {
-          if (!m.code) { through.close(); if (started) retry(); else { stop(); failed('NO FREE ROOM. TRY AGAIN LATER'); } return; }
-          ({ code, key } = m);
-          reachable?.(true);
-          if (started) return;
-          started = true;
-          ready(code, own(), true);
-        },
-        hear(data) {
-          const bar = data.indexOf('|'), sign = data[0], id = parseInt(sign === '+' || sign === '-' ? data.slice(1, bar) : data, 10), guest = guests.get(id);
-          if (sign === '+') {
-            const link = { send: (text, spare) => { if (guests.has(id)) post(id, text, spare); }, close: () => through.send('x' + id + '|') };
-            const own = { p: null, take: joiner(text => { if (own.p) room.hear(own.p, text); }, link.close) };
-            guests.set(id, own);
-            own.p = room.join(link);
-            if (!own.p) { through.send(id + '|' + FULL); setTimeout(link.close, 500); }
-          } else if (sign === '-') { guests.delete(id); if (guest?.p) room.leave(guest.p); }
-          else guest?.take(data.slice(bar + 1));
-        },
-        absent() { if (!over) { if (started) retry(); else find(); } },
-        gone() { if (over) return; goodbye(); retry(); }
-      });
-    }
-    function retry() { reachable?.(false); timer = setTimeout(open, 2000); }
-    // No relay here: straight from browser to browser.
-    function find() {
-      through = null;
-      if (!DIRECT) { stop(); failed('NO CONNECTION TO OTHER PLAYERS POSSIBLE'); return; }
-      late = setTimeout(() => { if (!started) { stop(); failed('MATCHMAKING SERVICE NOT REACHABLE'); } }, 12000);
-      call();
+    function around() {
+      way?.stop();
+      way = Relay.possible ? Relay.host(code, { join: link => room.join(link), hear: (p, text) => room.hear(p, text), leave: p => room.leave(p), reachable: yes => reach('relay', yes) }) : null;
     }
 
     async function answer(m) {
       const offer = m.payload?.sdp;
       if (typeof m.src !== 'string' || offer?.type !== 'offer' || typeof offer.sdp !== 'string') return;
       if (peers.size >= most + 4) return;
-      const peer = new RTCPeerConnection();
+      const peer = new RTCPeerConnection(ICE);
       peers.add(peer);
       const drop = setTimeout(() => { if (peer.connectionState !== 'connected') { peers.delete(peer); peer.close(); } }, 20000);
       peer.ondatachannel = ({ channel }) => {
@@ -182,17 +115,11 @@ const Direct = (() => {
 
     function call() {
       service = broker(PREFIX + code, token, {
-        open() {
-          clearTimeout(late);
-          reachable?.(true);
-          if (started) return;
-          started = true;
-          ready(code, own(), false);
-        },
-        taken() { if (!started) code = pick(LENGTH); timer = setTimeout(call, started ? 5000 : 200); },
+        open() { reach('direct', true); },
+        taken() { if (!started) { code = pick(LENGTH); around(); } timer = setTimeout(call, started ? 5000 : 200); },
         message(m) { if (m.type === 'OFFER') answer(m); },
         // Those who are in already do not notice; the room only cannot be found for a moment.
-        gone() { if (over) return; reachable?.(false); timer = setTimeout(call, 3000); }
+        gone() { if (over) return; reach('direct', false); timer = setTimeout(call, 3000); }
       });
     }
 
@@ -213,58 +140,74 @@ const Direct = (() => {
       clearTimeout(late);
       clearTimeout(timer);
       service?.close();
-      through?.close();
+      way?.stop();
       room.close();
       for (const peer of peers) peer.close();
       peers.clear();
     }
-    if (ONLINE) open(); else find();
+    around();
+    if (POSSIBLE) call();
     return { stop };
   }
 
-  // Connects to a room. The result behaves like a WebSocket; reason says why it closed, if known.
+  // Connects to a room. The result behaves like a WebSocket; reason says why it closed, if known, and
+  // relayed whether the messages take the way round. The direct way has a head start; whichever is
+  // open first is used.
   function join(text) {
-    const socket = { readyState: 0, onmessage: null, onclose: null, reason: '', send: () => {}, close: () => end('') };
-    const id = PREFIX + 'guest-' + pick(16), room = PREFIX + tidy(text);
-    let peer = null, line = null, service = null, through = null, over = false, late = 0;
+    const code = tidy(text), socket = { readyState: 0, relayed: false, reason: '', onmessage: null, onclose: null, send: () => {}, close: () => end('') };
+    let straight = null, around = null, over = false, unknown = false;
+    const soon = setTimeout(goAround, HEAD_START);
     function end(reason) {
       if (over) return;
       over = true;
-      clearTimeout(late);
+      clearTimeout(soon);
       socket.readyState = 3;
       socket.reason = reason;
-      service?.close();
-      through?.close();
-      line?.close();
-      peer?.close();
+      straight?.close();
+      if (around) around.close();
       socket.onclose?.();
     }
-    if (ONLINE) {
-      const take = joiner(data => { if (data === FULL) end('THE ROOM IS FULL'); else socket.onmessage?.({ data }); }, () => end(''));
-      through = relay({ join: tidy(text) }, {
-        answer(m) {
-          if (m.ok) {
-            socket.readyState = 1;
-            socket.send = data => split(data, through.send);
-          } else if (m.no === 'full') end('THE ROOM IS FULL');
-          else if (m.no === 'room') end('NO ROOM WITH THIS CODE');
-          else end('COULD NOT CONNECT');
-        },
-        hear: take, absent() { if (!over) direct(); }, gone: () => end('')
+    const hear = data => { if (data === FULL) end('THE ROOM IS FULL'); else if (!over) socket.onmessage?.({ data }); };
+    function open(send, relayed) {
+      if (over || socket.readyState) return;
+      clearTimeout(soon);
+      Object.assign(socket, { readyState: 1, relayed, send });
+      if (relayed) { straight?.close(); straight = null; } else { if (around) around.close(); around = null; }
+    }
+    // One way has failed; what is said in the end depends on both.
+    function lost(which, reason) {
+      if (over) return;
+      if (socket.readyState) { if (socket.relayed === (which === 'around')) end(reason); return; }
+      if (reason === 'THE ROOM IS FULL') { end(reason); return; }
+      if (which === 'straight') { straight = null; unknown ||= reason === 'NO ROOM WITH THIS CODE'; if (around === null) goAround(); }
+      else around = false;
+      if (!straight && !around) end(unknown ? 'NO ROOM WITH THIS CODE' : reason || 'COULD NOT CONNECT');
+    }
+    function goAround() {
+      clearTimeout(soon);
+      if (over || socket.readyState || around !== null) return;
+      if (!Relay.possible) { around = false; if (!straight) lost('around', ''); return; }
+      let silent = 0;
+      const way = Relay.join(code, {
+        open() { clearTimeout(silent); open((data, spare) => way.send(data, spare), true); },
+        hear, gone(reason) { clearTimeout(silent); lost('around', reason); }
       });
-    } else direct();
+      around = { close() { clearTimeout(silent); way.close(); } };
+      silent = setTimeout(() => { unknown ||= way.reached; way.close(); lost('around', ''); }, ANSWER);
+    }
 
-    function direct() {
-      if (!DIRECT) { setTimeout(() => end('COULD NOT CONNECT')); return; }
-      peer = new RTCPeerConnection();
-      const channel = peer.createDataChannel('game');
-      late = setTimeout(() => { if (socket.readyState === 0) end('COULD NOT CONNECT'); }, 20000);
-      line = wrap(channel, peer, data => { if (data === FULL) end('THE ROOM IS FULL'); else socket.onmessage?.({ data }); }, () => end(socket.readyState === 0 ? 'COULD NOT CONNECT' : ''));
+    function goStraight() {
+      const peer = new RTCPeerConnection(ICE), channel = peer.createDataChannel('game'), id = PREFIX + 'guest-' + pick(16), room = PREFIX + code;
+      let service = null, done = false;
+      const late = setTimeout(() => fail('COULD NOT CONNECT'), 20000);
+      function close() { done = true; clearTimeout(late); service?.close(); line.close(); peer.close(); }
+      function fail(reason) { if (done) return; close(); lost('straight', reason); }
+      const line = wrap(channel, peer, hear, () => fail(socket.readyState ? '' : 'COULD NOT CONNECT'));
       channel.onopen = () => {
+        if (done) return;
         clearTimeout(late);
-        socket.readyState = 1;
-        socket.send = data => line.send(data);
         service.close();
+        open(data => line.send(data), false);
       };
       service = broker(id, pick(12), {
         async open() {
@@ -272,18 +215,20 @@ const Direct = (() => {
             await peer.setLocalDescription(await peer.createOffer());
             await gathered(peer);
             service.send('OFFER', room, { sdp: plain(peer), type: 'data', connectionId: 'dc_' + pick(12), label: 'game', reliable: true, serialization: 'raw' });
-          } catch (error) { end('COULD NOT CONNECT'); }
+          } catch (error) { fail('COULD NOT CONNECT'); }
         },
-        taken: () => end('COULD NOT CONNECT'),
+        taken: () => fail('COULD NOT CONNECT'),
         message(m) {
-          if (m.type === 'EXPIRE') end('NO ROOM WITH THIS CODE');
+          if (m.type === 'EXPIRE') fail('NO ROOM WITH THIS CODE');
           else if (m.type === 'ANSWER' && m.src === room) {
-            if (m.payload?.sdp?.type === 'answer') peer.setRemoteDescription(m.payload.sdp).catch(() => end('COULD NOT CONNECT'));
+            if (m.payload?.sdp?.type === 'answer') peer.setRemoteDescription(m.payload.sdp).catch(() => fail('COULD NOT CONNECT'));
           }
         },
-        gone() { if (socket.readyState === 0) end('MATCHMAKING SERVICE NOT REACHABLE'); }
+        gone() { if (channel.readyState !== 'open') fail('MATCHMAKING SERVICE NOT REACHABLE'); }
       });
+      straight = { close };
     }
+    if (POSSIBLE) goStraight(); else goAround();
     return socket;
   }
   return { host, join, tidy, LENGTH };
