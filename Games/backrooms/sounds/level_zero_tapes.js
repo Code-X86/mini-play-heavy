@@ -1,381 +1,244 @@
-// Original Backrooms field recordings. The dialogue is also used for the in-game captions.
+// Radio Logs — Channel Four. Eight recovered multi-voice radio recordings from the Level 0 survey team.
+// Each entry carries timed captions (t = start in seconds, d = speech duration) for the tape player.
 window.levelZeroTapes = [
     {
-        "id": "shift-end",
-        "title": "End of Shift",
-        "speaker": "Nora / Pocket recorder",
-        "text": "It's Nora. I was locking up the store. I put my shoulder against the stockroom door and the floor just dropped out. My keys came with me. The door didn't. I've been following a seam in the wallpaper. It starts again halfway up the wall. If you find this, the carpet's wet everywhere. Please don't drink from it.",
-        "duration": 21.5
+        "id": "radio-log-01-channel-four",
+        "title": "Radio Log 01 — Channel Four",
+        "speaker": "Team channel 4 / Recovered radio log",
+        "text": "RHEA: Channel four. Everybody sound off.\nDEV: Channel four, loud and clear. Dev Okafor, comms and bad news. Count heads every junction.\nSIMONE: Forty metres. That wall should've ended forty metres ago.\nRHEA: Simone. Head count.\nSIMONE: Sorry. Simone Adeyemi, present. I'm mapping. The blueprints are wrong, by the way.\nBENNETT: Bennett Shaw. Camera's rolling, battery's at sixty percent, and I'd like to formally request hazard pay.\nPRIYA: Denied. Priya Raman, present. Water's rationed, so stop talking.\nDEV: She's got a spreadsheet for the water.\nPRIYA: I've got a spreadsheet for everything.\nRHEA: That's five. Rhea Mercer, lead. Stay together, mark our turns, don't touch anything that wasn't here when we arrived.\nDEV: Hey. Quick question. Why is my radio echoing? I'm hearing our check-ins back, four seconds late.\nRHEA: Could be a reflection.\nDEV: Reflections don't say your name before you do.\nRHEA: Stay on channel four. If anybody sees a marking, sing out. Don't touch it.",
+        "duration": 71.13,
+        "captions": [
+            {"t": 0.62, "d": 2.48, "speaker": "Rhea", "text": "Channel four. Everybody sound off."},
+            {"t": 3.38, "d": 6.65, "speaker": "Dev", "text": "Channel four, loud and clear. Dev Okafor, comms and bad news. Count heads every junction."},
+            {"t": 10.36, "d": 4.12, "speaker": "Simone", "text": "Forty metres. That wall should've ended forty metres ago."},
+            {"t": 14.72, "d": 1.90, "speaker": "Rhea", "text": "Simone. Head count."},
+            {"t": 16.86, "d": 6.76, "speaker": "Simone", "text": "Sorry. Simone Adeyemi, present. I'm mapping. The blueprints are wrong, by the way."},
+            {"t": 23.92, "d": 6.23, "speaker": "Bennett", "text": "Bennett Shaw. Camera's rolling, battery's at sixty percent, and I'd like to formally request hazard pay."},
+            {"t": 30.42, "d": 5.54, "speaker": "Priya", "text": "Denied. Priya Raman, present. Water's rationed, so stop talking."},
+            {"t": 36.18, "d": 2.88, "speaker": "Dev", "text": "She's got a spreadsheet for the water."},
+            {"t": 39.28, "d": 2.48, "speaker": "Priya", "text": "I've got a spreadsheet for everything."},
+            {"t": 42.18, "d": 8.93, "speaker": "Rhea", "text": "That's five. Rhea Mercer, lead. Stay together, mark our turns, don't touch anything that wasn't here when we arrived."},
+            {"t": 51.66, "d": 6.83, "speaker": "Dev", "text": "Hey. Quick question. Why is my radio echoing? I'm hearing our check-ins back, four seconds late."},
+            {"t": 58.84, "d": 2.08, "speaker": "Rhea", "text": "Could be a reflection."},
+            {"t": 61.37, "d": 2.54, "speaker": "Dev", "text": "Reflections don't say your name before you do."},
+            {"t": 64.41, "d": 5.47, "speaker": "Rhea", "text": "Stay on channel four. If anybody sees a marking, sing out. Don't touch it."}
+        ]
     },
     {
-        "id": "separate-halls",
-        "title": "Separate Halls",
-        "speaker": "Eli / Field recorder",
-        "text": "Field note. We fell through together. I had my hand on Nora's sleeve. When I stood up, all I had was the button. I heard three knocks, so I knocked twice. Then I heard my own two knocks from the next room. Exactly like mine. That's the last time I answered.",
-        "duration": 20.0
+        "id": "radio-log-02-first-mark",
+        "title": "Radio Log 02 — First Mark",
+        "speaker": "Team channel 4 / Recovered radio log",
+        "text": "BENNETT: Rhea. Rhea, you need to see this.\nRHEA: Okay. Everybody stay put. Priya, light.\nPRIYA: I've got the light. My eyes are on the corridor, so nobody walks past me.\nDEV: Is that charcoal? Somebody drew on the wallpaper.\nSIMONE: Not drew. Scratched. Arrows. Three tallies, four arrows, all pointing left, then a hook. It's not on my map.\nRHEA: What does it mean?\nSIMONE: Left, left, left, left... then back. Like a route that loops. Like something wanted to remember the way.\nDEV: Or wanted somebody else to follow it. Great. Love that.\nBENNETT: Joke's over. I photographed this wall ten seconds ago.\nBENNETT: There were no tallies. Look. Nothing.\nPRIYA: Guys. The mark's wet. It's dripping down the wallpaper.\nSIMONE: It's fresh. Something made this while we were standing here.\nRHEA: Everyone back. Slowly. Eyes on the corridor.\nDEV: ...What was that?\nRHEA: Back. Now. Move.",
+        "duration": 71.61,
+        "captions": [
+            {"t": 0.62, "d": 3.23, "speaker": "Bennett", "text": "Rhea. Rhea, you need to see this."},
+            {"t": 4.15, "d": 3.95, "speaker": "Rhea", "text": "Okay. Everybody stay put. Priya, light."},
+            {"t": 8.40, "d": 5.01, "speaker": "Priya", "text": "I've got the light. My eyes are on the corridor, so nobody walks past me."},
+            {"t": 13.73, "d": 3.48, "speaker": "Dev", "text": "Is that charcoal? Somebody drew on the wallpaper."},
+            {"t": 17.53, "d": 10.53, "speaker": "Simone", "text": "Not drew. Scratched. Arrows. Three tallies, four arrows, all pointing left, then a hook. It's not on my map."},
+            {"t": 28.33, "d": 1.24, "speaker": "Rhea", "text": "What does it mean?"},
+            {"t": 29.89, "d": 8.39, "speaker": "Simone", "text": "Left, left, left, left... then back. Like a route that loops. Like something wanted to remember the way."},
+            {"t": 38.57, "d": 4.25, "speaker": "Dev", "text": "Or wanted somebody else to follow it. Great. Love that."},
+            {"t": 43.17, "d": 4.67, "speaker": "Bennett", "text": "Joke's over. I photographed this wall ten seconds ago."},
+            {"t": 48.14, "d": 3.25, "speaker": "Bennett", "text": "There were no tallies. Look. Nothing."},
+            {"t": 51.79, "d": 4.58, "speaker": "Priya", "text": "Guys. The mark's wet. It's dripping down the wallpaper."},
+            {"t": 56.77, "d": 3.86, "speaker": "Simone", "text": "It's fresh. Something made this while we were standing here."},
+            {"t": 61.09, "d": 5.13, "speaker": "Rhea", "text": "Everyone back. Slowly. Eyes on the corridor."},
+            {"t": 66.67, "d": 1.21, "speaker": "Dev", "text": "...What was that?"},
+            {"t": 68.17, "d": 1.98, "speaker": "Rhea", "text": "Back. Now. Move."}
+        ]
     },
     {
-        "id": "manila",
-        "title": "The Manila Room",
-        "speaker": "Nora and Eli / Recovered cassette",
-        "text": "Eli? Keep talking. I can actually see you this time.\nI'm here. The paper in this room is darker. Like the inside of an old envelope.\nLeave the flashlight on. If we get split up again, put the tape where somebody can find it.\nAll right. Listen. I can hear you breathing over the lights.",
-        "duration": 24.3
+        "id": "radio-log-03-run",
+        "title": "Radio Log 03 — Run",
+        "speaker": "Team channel 4 / Recovered radio log",
+        "text": "DEV: Channel four, check. We're at the big junction. Four-way crossing.\nRHEA: Copy. Stay tight. Simone, why have you stopped?\nSIMONE: ...Oh. Oh, that's new.\nPRIYA: Light's on it.\nDEV: That's a lot of arrows.\nSIMONE: Okay. Four arrows, all pointing east. Then the tallies. Five... five... four.\nRHEA: Five, five, four. That's a headcount.\nBENNETT: And this part under the fourth arrow? It's scratched right through the paper.\nSIMONE: That's a hook. Not an arrow. It means something turned here. Twice.\nPRIYA: Rhea. The lights are flickering. And I hear scraping.\nDEV: Channel four, be advised. We've got movement in the corridor. Something heavy.\nRHEA: Nobody move. Priya, get behind me.\nSIMONE: It's still wet. The ink. Something just wrote this.\nRHEA: RUN! GO, GO, GO!\nPRIYA: EAST! EAST, GO!\nDEV: Channel four, we are running! We are running!\nRHEA: BENNETT! KEEP RUNNING!\nBENNETT: I'm coming! I'm— my ankle— keep going!\nPRIYA: DEV, LEFT! LEFT!\nDEV: I see it! I see it!\nSIMONE: Where's Bennett?!\nRHEA: BENNETT! BENNETT, WHERE ARE YOU?!\nBENNETT: Rhea—!\nRHEA: Is everyone— sound off. Quietly.\nDEV: Dev. Here.\nPRIYA: Priya. Here. I'm here.\nSIMONE: Simone. I'm here. I'm sorry.\nRHEA: ...Rhea. That's four. Where's Bennett?",
+        "duration": 102.66,
+        "captions": [
+            {"t": 0.62, "d": 3.89, "speaker": "Dev", "text": "Channel four, check. We're at the big junction. Four-way crossing."},
+            {"t": 4.86, "d": 3.83, "speaker": "Rhea", "text": "Copy. Stay tight. Simone, why have you stopped?"},
+            {"t": 9.10, "d": 2.31, "speaker": "Simone", "text": "...Oh. Oh, that's new."},
+            {"t": 11.70, "d": 1.39, "speaker": "Priya", "text": "Light's on it."},
+            {"t": 13.49, "d": 1.82, "speaker": "Dev", "text": "That's a lot of arrows."},
+            {"t": 15.71, "d": 8.21, "speaker": "Simone", "text": "Okay. Four arrows, all pointing east. Then the tallies. Five... five... four."},
+            {"t": 24.22, "d": 3.76, "speaker": "Rhea", "text": "Five, five, four. That's a headcount."},
+            {"t": 28.32, "d": 4.30, "speaker": "Bennett", "text": "And this part under the fourth arrow? It's scratched right through the paper."},
+            {"t": 33.02, "d": 5.63, "speaker": "Simone", "text": "That's a hook. Not an arrow. It means something turned here. Twice."},
+            {"t": 39.10, "d": 4.53, "speaker": "Priya", "text": "Rhea. The lights are flickering. And I hear scraping."},
+            {"t": 44.04, "d": 4.05, "speaker": "Dev", "text": "Channel four, be advised. We've got movement in the corridor. Something heavy."},
+            {"t": 48.49, "d": 2.55, "speaker": "Rhea", "text": "Nobody move. Priya, get behind me."},
+            {"t": 51.49, "d": 4.55, "speaker": "Simone", "text": "It's still wet. The ink. Something just wrote this."},
+            {"t": 56.04, "d": 2.14, "speaker": "Rhea", "text": "RUN! GO, GO, GO!"},
+            {"t": 58.23, "d": 2.22, "speaker": "Priya", "text": "EAST! EAST, GO!"},
+            {"t": 60.46, "d": 3.44, "speaker": "Dev", "text": "Channel four, we are running! We are running!"},
+            {"t": 63.95, "d": 1.98, "speaker": "Rhea", "text": "BENNETT! KEEP RUNNING!"},
+            {"t": 65.93, "d": 3.51, "speaker": "Bennett", "text": "I'm coming! I'm— my ankle— keep going!"},
+            {"t": 69.49, "d": 2.40, "speaker": "Priya", "text": "DEV, LEFT! LEFT!"},
+            {"t": 71.89, "d": 1.90, "speaker": "Dev", "text": "I see it! I see it!"},
+            {"t": 73.84, "d": 2.02, "speaker": "Simone", "text": "Where's Bennett?!"},
+            {"t": 75.91, "d": 2.70, "speaker": "Rhea", "text": "BENNETT! BENNETT, WHERE ARE YOU?!"},
+            {"t": 78.61, "d": 0.75, "speaker": "Bennett", "text": "Rhea—!"},
+            {"t": 81.65, "d": 3.24, "speaker": "Rhea", "text": "Is everyone— sound off. Quietly."},
+            {"t": 85.29, "d": 2.59, "speaker": "Dev", "text": "Dev. Here."},
+            {"t": 88.28, "d": 3.33, "speaker": "Priya", "text": "Priya. Here. I'm here."},
+            {"t": 92.01, "d": 4.32, "speaker": "Simone", "text": "Simone. I'm here. I'm sorry."},
+            {"t": 96.83, "d": 4.19, "speaker": "Rhea", "text": "...Rhea. That's four. Where's Bennett?"}
+        ]
     },
     {
-        "id": "route-survey",
-        "title": "Route Survey B-03",
-        "speaker": "Hal / Survey recorder",
-        "text": "Survey B zero three. I marked the north corner and came back twelve minutes later. The mark was there. The corner wasn't. I've crossed the route out on the floor plan. I left the original in the folder so you can see where I went wrong. Check the room before you trust the arrow. Even if you drew it.",
-        "duration": 19.9
+        "id": "radio-log-04-roll-call",
+        "title": "Radio Log 04 — Roll Call",
+        "speaker": "Team channel 4 / Recovered radio log",
+        "text": "PRIYA: Don't turn the light on. Don't.\nRHEA: Everybody down. Against the wall.\nDEV: That's it. That's the thing. It's walking.\nSIMONE: I'm sorry. I'm so sorry. I read it out loud.\nRHEA: Simone. Look at me. You didn't do this.\nRHEA: Roll call. Quiet. Dev.\nDEV: Here.\nPRIYA: Here.\nSIMONE: Here. I'm here.\nRHEA: Rhea. Present. That's four.\nPRIYA: We have to go back for Bennett. I can move quiet. I can get him.\nRHEA: Not yet. Not with that thing in the hall.\nPRIYA: Then when?\nDEV: Hold on. Hold on. Channel four. I'm getting something.\nBENNETT: Rhea. I'm fine. Keep walking.\nRHEA: ...Bennett?\nDEV: That's not him. Bennett's scared out of his mind, and he's never once said 'I'm fine' in his life.\nSIMONE: It's learning us. It's learning how we talk.\nPRIYA: Was that the wall?\nRHEA: Nobody answers. Nobody knocks back. On your feet. We're going to the service stair.\nDEV: And Bennett?\nRHEA: We find him. On the way. Move.",
+        "duration": 78.17,
+        "captions": [
+            {"t": 0.62, "d": 2.39, "speaker": "Priya", "text": "Don't turn the light on. Don't."},
+            {"t": 3.41, "d": 2.23, "speaker": "Rhea", "text": "Everybody down. Against the wall."},
+            {"t": 6.19, "d": 3.16, "speaker": "Dev", "text": "That's it. That's the thing. It's walking."},
+            {"t": 9.74, "d": 4.62, "speaker": "Simone", "text": "I'm sorry. I'm so sorry. I read it out loud."},
+            {"t": 14.77, "d": 3.70, "speaker": "Rhea", "text": "Simone. Look at me. You didn't do this."},
+            {"t": 18.97, "d": 3.45, "speaker": "Rhea", "text": "Roll call. Quiet. Dev."},
+            {"t": 22.72, "d": 0.67, "speaker": "Dev", "text": "Here."},
+            {"t": 23.69, "d": 0.92, "speaker": "Priya", "text": "Here."},
+            {"t": 24.91, "d": 2.86, "speaker": "Simone", "text": "Here. I'm here."},
+            {"t": 28.23, "d": 3.37, "speaker": "Rhea", "text": "Rhea. Present. That's four."},
+            {"t": 32.05, "d": 4.50, "speaker": "Priya", "text": "We have to go back for Bennett. I can move quiet. I can get him."},
+            {"t": 36.91, "d": 3.19, "speaker": "Rhea", "text": "Not yet. Not with that thing in the hall."},
+            {"t": 40.50, "d": 1.26, "speaker": "Priya", "text": "Then when?"},
+            {"t": 42.26, "d": 4.41, "speaker": "Dev", "text": "Hold on. Hold on. Channel four. I'm getting something."},
+            {"t": 47.57, "d": 2.97, "speaker": "Bennett", "text": "Rhea. I'm fine. Keep walking."},
+            {"t": 51.14, "d": 0.90, "speaker": "Rhea", "text": "...Bennett?"},
+            {"t": 52.48, "d": 6.35, "speaker": "Dev", "text": "That's not him. Bennett's scared out of his mind, and he's never once said 'I'm fine' in his life."},
+            {"t": 59.43, "d": 3.45, "speaker": "Simone", "text": "It's learning us. It's learning how we talk."},
+            {"t": 63.38, "d": 1.35, "speaker": "Priya", "text": "Was that the wall?"},
+            {"t": 65.28, "d": 6.75, "speaker": "Rhea", "text": "Nobody answers. Nobody knocks back. On your feet. We're going to the service stair."},
+            {"t": 72.43, "d": 0.94, "speaker": "Dev", "text": "And Bennett?"},
+            {"t": 73.67, "d": 3.05, "speaker": "Rhea", "text": "We find him. On the way. Move."}
+        ]
     },
     {
-        "id": "doormat",
-        "title": "The Doormat",
-        "speaker": "Mara / Handheld recorder",
-        "text": "I was at my sister's front door. I remember stepping over the welcome mat. The mat's here. Her house isn't. I keep knocking on the wall where the bell should be.",
-        "duration": 11.9
+        "id": "radio-log-05-bennett-alone",
+        "title": "Radio Log 05 — Bennett Alone",
+        "speaker": "Team channel 4 / Recovered radio log",
+        "text": "BENNETT: Rhea? Rhea, it's Bennett. Come in.\nBENNETT: Dev? Channel four. Anybody.\nBENNETT: Okay. Okay. It's just me and the camera.\nBENNETT: I think my ankle's broken. I can't put weight on it.\nBENNETT: I'm in a filing room. Under a desk. There's a gap in the wall.\nBENNETT: I saw it. It's rebar. Twisted rebar and rust, all through it. It's too tall for the hallway. It has to bend down to fit.\nBENNETT: It was scratching at the wall. Like it was writing.\nBENNETT: ...Oh no. No, no, no.\nBENNETT: It wrote my name. Bennett Shaw. Fresh, in the wallpaper.\nRHEA: Bennett. It's Rhea. Come out.\nBENNETT: Bennett. It's me. Come out.\nBENNETT: That's not her. That's not me.\nBENNETT: You don't say my name like that, Rhea. You never have.\nBENNETT: I'm not answering. I'm not— I won't answer.\nBENNETT: ...It's not in the hall anymore. It's in the doorway.\nBENNETT: RHEA!\nBENNETT: No— no, wait—!",
+        "duration": 73.65,
+        "captions": [
+            {"t": 0.62, "d": 3.36, "speaker": "Bennett", "text": "Rhea? Rhea, it's Bennett. Come in."},
+            {"t": 4.43, "d": 2.79, "speaker": "Bennett", "text": "Dev? Channel four. Anybody."},
+            {"t": 7.72, "d": 4.90, "speaker": "Bennett", "text": "Okay. Okay. It's just me and the camera."},
+            {"t": 13.07, "d": 3.69, "speaker": "Bennett", "text": "I think my ankle's broken. I can't put weight on it."},
+            {"t": 17.21, "d": 4.53, "speaker": "Bennett", "text": "I'm in a filing room. Under a desk. There's a gap in the wall."},
+            {"t": 22.19, "d": 9.49, "speaker": "Bennett", "text": "I saw it. It's rebar. Twisted rebar and rust, all through it. It's too tall for the hallway. It has to bend down to fit."},
+            {"t": 32.13, "d": 4.92, "speaker": "Bennett", "text": "It was scratching at the wall. Like it was writing."},
+            {"t": 37.47, "d": 3.07, "speaker": "Bennett", "text": "...Oh no. No, no, no."},
+            {"t": 41.15, "d": 5.11, "speaker": "Bennett", "text": "It wrote my name. Bennett Shaw. Fresh, in the wallpaper."},
+            {"t": 46.71, "d": 2.86, "speaker": "Rhea", "text": "Bennett. It's Rhea. Come out."},
+            {"t": 50.07, "d": 2.81, "speaker": "Bennett", "text": "Bennett. It's me. Come out."},
+            {"t": 53.42, "d": 2.78, "speaker": "Bennett", "text": "That's not her. That's not me."},
+            {"t": 56.65, "d": 3.80, "speaker": "Bennett", "text": "You don't say my name like that, Rhea. You never have."},
+            {"t": 60.95, "d": 3.52, "speaker": "Bennett", "text": "I'm not answering. I'm not— I won't answer."},
+            {"t": 64.98, "d": 3.69, "speaker": "Bennett", "text": "...It's not in the hall anymore. It's in the doorway."},
+            {"t": 68.72, "d": 1.40, "speaker": "Bennett", "text": "RHEA!"},
+            {"t": 70.17, "d": 1.54, "speaker": "Bennett", "text": "No— no, wait—!"}
+        ]
     },
     {
-        "id": "shopping-list",
-        "title": "Shopping List",
-        "speaker": "Cal / Pocket recorder",
-        "text": "Milk. Batteries. Birthday candles. They're still in my pocket. I keep reading the list because it tells me what day it was. I don't know what day it is now.",
-        "duration": 12.3
+        "id": "radio-log-06-voice-on-channel-four",
+        "title": "Radio Log 06 — Voice on Channel Four",
+        "speaker": "Team channel 4 / Recovered radio log",
+        "text": "DEV: Channel four, channel four. Bennett, come in.\nSIMONE: Keep moving. The service stair should be north of here.\nPRIYA: Should be isn't good enough, Simone.\nRHEA: Dev, try him again.\nDEV: Bennett Shaw, channel four. Do you copy?\nBENNETT: Rhea. It's Bennett. I found the service stair.\nRHEA: Bennett? You're breaking up. Where are you?\nBENNETT: Near the water cooler. You always stop there, Rhea, and check your watch. I can see the stair door.\nPRIYA: ...She doesn't stop at the water cooler.\nBENNETT: Priya. You still have my granola bar. The one with the blue wrapper.\nSIMONE: Shut it off. Rhea, look at the wall.\nSIMONE: Every time it talks, another tally appears. Five, four, three. It's not hunting us. It's learning us. It copies the voices it takes.\nSIMONE: It learns the voices. Don't answer it.\nDEV: Bennett, buddy, if that's really you, say something only you'd know.\nBENNETT: Bennett's not here anymore.\nRHEA: RUN! NORTH! GO!\nPRIYA: DEV, COME ON!\nDEV: I'm right behind you! Go, go!\nSIMONE: It's right behind us!\nDEV: KEEP GOING! DON'T STOP!\nDEV: I'VE GOT IT— AAGH!\nRHEA: DEV! DEV, ANSWER ME!\nPRIYA: DEV!\nPRIYA: The door— I've got the door— help me—\nSIMONE: Not Dev. Not Dev too.\nRHEA: ...Keep it shut. Keep it shut.",
+        "duration": 93.36,
+        "captions": [
+            {"t": 0.62, "d": 3.04, "speaker": "Dev", "text": "Channel four, channel four. Bennett, come in."},
+            {"t": 3.94, "d": 3.85, "speaker": "Simone", "text": "Keep moving. The service stair should be north of here."},
+            {"t": 8.07, "d": 2.81, "speaker": "Priya", "text": "Should be isn't good enough, Simone."},
+            {"t": 11.17, "d": 1.65, "speaker": "Rhea", "text": "Dev, try him again."},
+            {"t": 13.33, "d": 2.55, "speaker": "Dev", "text": "Bennett Shaw, channel four. Do you copy?"},
+            {"t": 16.68, "d": 3.59, "speaker": "Bennett", "text": "Rhea. It's Bennett. I found the service stair."},
+            {"t": 20.72, "d": 3.01, "speaker": "Rhea", "text": "Bennett? You're breaking up. Where are you?"},
+            {"t": 24.23, "d": 6.47, "speaker": "Bennett", "text": "Near the water cooler. You always stop there, Rhea, and check your watch. I can see the stair door."},
+            {"t": 31.10, "d": 2.73, "speaker": "Priya", "text": "...She doesn't stop at the water cooler."},
+            {"t": 34.44, "d": 4.58, "speaker": "Bennett", "text": "Priya. You still have my granola bar. The one with the blue wrapper."},
+            {"t": 39.42, "d": 2.66, "speaker": "Simone", "text": "Shut it off. Rhea, look at the wall."},
+            {"t": 42.43, "d": 9.95, "speaker": "Simone", "text": "Every time it talks, another tally appears. Five, four, three. It's not hunting us. It's learning us. It copies the voices it takes."},
+            {"t": 52.79, "d": 2.87, "speaker": "Simone", "text": "It learns the voices. Don't answer it."},
+            {"t": 56.08, "d": 4.37, "speaker": "Dev", "text": "Bennett, buddy, if that's really you, say something only you'd know."},
+            {"t": 60.91, "d": 1.81, "speaker": "Bennett", "text": "Bennett's not here anymore."},
+            {"t": 62.72, "d": 2.25, "speaker": "Rhea", "text": "RUN! NORTH! GO!"},
+            {"t": 65.02, "d": 1.58, "speaker": "Priya", "text": "DEV, COME ON!"},
+            {"t": 66.65, "d": 2.51, "speaker": "Dev", "text": "I'm right behind you! Go, go!"},
+            {"t": 69.20, "d": 2.12, "speaker": "Simone", "text": "It's right behind us!"},
+            {"t": 71.37, "d": 2.37, "speaker": "Dev", "text": "KEEP GOING! DON'T STOP!"},
+            {"t": 73.79, "d": 1.92, "speaker": "Dev", "text": "I'VE GOT IT— AAGH!"},
+            {"t": 75.81, "d": 2.41, "speaker": "Rhea", "text": "DEV! DEV, ANSWER ME!"},
+            {"t": 78.32, "d": 0.93, "speaker": "Priya", "text": "DEV!"},
+            {"t": 80.35, "d": 4.70, "speaker": "Priya", "text": "The door— I've got the door— help me—"},
+            {"t": 85.54, "d": 3.19, "speaker": "Simone", "text": "Not Dev. Not Dev too."},
+            {"t": 89.18, "d": 2.43, "speaker": "Rhea", "text": "...Keep it shut. Keep it shut."}
+        ]
     },
     {
-        "id": "one-dry-spot",
-        "title": "One Dry Spot",
-        "speaker": "Ruth / Pocket recorder",
-        "text": "I found a patch of dry carpet about the size of a towel. I sat there and cried for ten minutes. Then I apologized to the carpet. There wasn't anybody else to apologize to.",
-        "duration": 13.8
+        "id": "radio-log-07-the-wall-that-counts",
+        "title": "Radio Log 07 — The Wall That Counts",
+        "speaker": "Team channel 4 / Recovered radio log",
+        "text": "PRIYA: Okay. Nobody's dead.\nSIMONE: Rhea. Bring the light.\nSIMONE: Five tallies. Then four. Then three. It's been counting down since we got here.\nRHEA: Five, four, three. Bennett. Dev.\nSIMONE: It's not a warning. It's a list. Every arrow is somebody still inside. Three left, Rhea. One is being crossed out right now.\nPRIYA: Which one?\nSIMONE: Mine. It's crossing me out.\nPRIYA: Then I'm not staying to watch it finish.\nRHEA: Service stair, past the east junction. We go together.\nPRIYA: No. Listen. That thing is slow in the turns. I'm the fastest here. I can run the west loop and meet you at the stair door.\nRHEA: No. Absolutely not. We're not losing anybody else.\nPRIYA: Rhea. It's already counting me. Let me make it count for something.\nSIMONE: Priya, don't. Please don't.\nPRIYA: Hey. Look at me. I'll be right behind you. I'm always right behind you.\nRHEA: It's coming.\nPRIYA: Plan. I run west, I make noise. You two get the stair door open. Don't look back.\nRHEA: ...Count heads. At the stair.\nPRIYA: HEY! HEY, RUSTY! OVER HERE!\nRHEA: PRIYA!\nSIMONE: RUN, PRIYA!",
+        "duration": 84.43,
+        "captions": [
+            {"t": 0.62, "d": 3.32, "speaker": "Priya", "text": "Okay. Nobody's dead."},
+            {"t": 4.39, "d": 3.17, "speaker": "Simone", "text": "Rhea. Bring the light."},
+            {"t": 7.96, "d": 4.69, "speaker": "Simone", "text": "Five tallies. Then four. Then three. It's been counting down since we got here."},
+            {"t": 13.00, "d": 4.74, "speaker": "Rhea", "text": "Five, four, three. Bennett. Dev."},
+            {"t": 18.17, "d": 8.72, "speaker": "Simone", "text": "It's not a warning. It's a list. Every arrow is somebody still inside. Three left, Rhea. One is being crossed out right now."},
+            {"t": 27.24, "d": 1.07, "speaker": "Priya", "text": "Which one?"},
+            {"t": 28.76, "d": 2.77, "speaker": "Simone", "text": "Mine. It's crossing me out."},
+            {"t": 31.95, "d": 2.59, "speaker": "Priya", "text": "Then I'm not staying to watch it finish."},
+            {"t": 34.95, "d": 3.67, "speaker": "Rhea", "text": "Service stair, past the east junction. We go together."},
+            {"t": 39.02, "d": 8.15, "speaker": "Priya", "text": "No. Listen. That thing is slow in the turns. I'm the fastest here. I can run the west loop and meet you at the stair door."},
+            {"t": 47.52, "d": 4.59, "speaker": "Rhea", "text": "No. Absolutely not. We're not losing anybody else."},
+            {"t": 52.53, "d": 4.64, "speaker": "Priya", "text": "Rhea. It's already counting me. Let me make it count for something."},
+            {"t": 57.57, "d": 3.27, "speaker": "Simone", "text": "Priya, don't. Please don't."},
+            {"t": 61.33, "d": 5.52, "speaker": "Priya", "text": "Hey. Look at me. I'll be right behind you. I'm always right behind you."},
+            {"t": 67.27, "d": 1.08, "speaker": "Rhea", "text": "It's coming."},
+            {"t": 68.65, "d": 5.31, "speaker": "Priya", "text": "Plan. I run west, I make noise. You two get the stair door open. Don't look back."},
+            {"t": 74.36, "d": 2.58, "speaker": "Rhea", "text": "...Count heads. At the stair."},
+            {"t": 77.10, "d": 2.68, "speaker": "Priya", "text": "HEY! HEY, RUSTY! OVER HERE!"},
+            {"t": 79.90, "d": 0.80, "speaker": "Rhea", "text": "PRIYA!"},
+            {"t": 80.79, "d": 1.48, "speaker": "Simone", "text": "RUN, PRIYA!"}
+        ]
     },
     {
-        "id": "missed-call",
-        "title": "Missed Call",
-        "speaker": "Sam / Office recorder",
-        "text": "I missed a call right before I fell. Didn't even check who it was. Now I play the ringtone in my head. I always let it get to the last note. Maybe next time I'll get to answer.",
-        "duration": 12.5
-    },
-    {
-        "id": "keys-in-hand",
-        "title": "Keys in Hand",
-        "speaker": "Nora / Pocket recorder",
-        "text": "I tried every key on a lock I found. Number six turned. I heard my mother on the other side saying my name the way she used to when I got home late. She hasn't been alive for years.",
-        "duration": 13.5
-    },
-    {
-        "id": "the-drop",
-        "title": "The Drop",
-        "speaker": "Eli / Field recorder",
-        "text": "The fall only took a second. I had time to think, that's going to hurt. I put my hands out. There weren't any stairs underneath me. There wasn't anything I could grab.",
-        "duration": 12.7
-    },
-    {
-        "id": "return-label",
-        "title": "Return Label",
-        "speaker": "Hal / Survey recorder",
-        "text": "Write your name on the tape and leave it where someone can reach it. A surname helps. A street name helps more. Somebody might still be waiting at that address.",
-        "duration": 10.7
-    },
-    {
-        "id": "first-night",
-        "title": "First Night",
-        "speaker": "Mara / Handheld recorder",
-        "text": "I tried lying down without closing my eyes. The lights don't get darker when you wait. I want to be stupid and scared in my own bed. I don't want to be brave here.",
-        "duration": 12.7
-    },
-    {
-        "id": "red-sweater",
-        "title": "Red Sweater",
-        "speaker": "Ruth / Pocket recorder",
-        "text": "I tied my red sweater around the pillar so I could find my way back. It was my favorite one. I found the sweater. It was folded neatly on the floor. I didn't fold it.",
-        "duration": 13.1
-    },
-    {
-        "id": "blank-badge",
-        "title": "Blank Badge",
-        "speaker": "Cal / Pocket recorder",
-        "text": "The photograph on my work badge has faded. Everything else is still there. The logo, the number, the little scratch. I turned it over to check my name. I had to say it twice before I believed it.",
-        "duration": 14.0
-    },
-    {
-        "id": "peeling-seam",
-        "title": "Peeling Seam",
-        "speaker": "Nora / Pocket recorder",
-        "text": "There was a little tear in the wallpaper. I could see white behind it, so I thought it might be daylight. It was more wallpaper. I wanted to peel the whole place down.",
-        "duration": 11.9
-    },
-    {
-        "id": "two-lefts",
-        "title": "Two Lefts",
-        "speaker": "Hal / Survey recorder",
-        "text": "Left at the pipe. Left at the stain. That's what the first tape says. I took the same two turns and walked into the room where I recorded it. I could still hear the motor winding down.",
-        "duration": 11.9
-    },
-    {
-        "id": "pencil-line",
-        "title": "Pencil Line",
-        "speaker": "Sam / Office recorder",
-        "text": "The pencil only marks the wall if I write with my eyes shut. So I wrote my name. When I opened my eyes, someone had finished the surname for me.",
-        "duration": 10.4
-    },
-    {
-        "id": "voice-in-vent",
-        "title": "Voice in the Vent",
-        "speaker": "Mara / Handheld recorder",
-        "text": "Somebody in the vent asked if I could reach their hand. I said yes before I thought about it. Then I heard my own voice ask the same question at the next grate. I didn't answer that one.",
-        "duration": 11.6
-    },
-    {
-        "id": "room-width",
-        "title": "Room Width",
-        "speaker": "Cal / Pocket recorder",
-        "text": "Nine paces across. Nine paces back. I heard the tape run out and I was still walking. I should be able to trust the distance between my own feet.",
-        "duration": 11.1
-    },
-    {
-        "id": "the-cart",
-        "title": "The Cart",
-        "speaker": "Ruth / Pocket recorder",
-        "text": "A television cart rolled past me with a squeaky wheel, like the one the teachers used. Nobody was pushing it. I let it turn the corner. The squeak turned back, but the cart didn't.",
-        "duration": 13.0
-    },
-    {
-        "id": "wet-prints",
-        "title": "Wet Prints",
-        "speaker": "Eli / Field recorder",
-        "text": "Wet footprints. Same boot. Same tread worn down at the heel. I stepped next to one to compare. The print was already where my foot was about to land.",
-        "duration": 11.8
-    },
-    {
-        "id": "under-tile",
-        "title": "Under the Tile",
-        "speaker": "Hal / Survey recorder",
-        "text": "I climbed onto a chair to lift a ceiling tile. There was carpet up there. The lights went on one at a time. I put the tile back as quietly as I could.",
-        "duration": 12.1
-    },
-    {
-        "id": "late-lights",
-        "title": "Late Lights",
-        "speaker": "Sam / Office recorder",
-        "text": "I used to walk through the office after hours and race the lights. Here they come on behind me, one at a time. I counted. Something is keeping up.",
-        "duration": 11.1
-    },
-    {
-        "id": "floor-plan",
-        "title": "Floor Plan",
-        "speaker": "Cal / Pocket recorder",
-        "text": "I drew the whole west corridor on one sheet. I even got the little alcove. I folded it to put it away. The next door was exactly where the fold crossed the paper. I haven't opened it.",
-        "duration": 13.0
-    },
-    {
-        "id": "last-sip",
-        "title": "Last Sip",
-        "speaker": "Mara / Handheld recorder",
-        "text": "I'm saving the last swallow for when I find a door. I found three doors. I didn't open any of them. Saving it gives me one thing I can still decide.",
-        "duration": 11.7
-    },
-    {
-        "id": "half-a-bottle",
-        "title": "Half a Bottle",
-        "speaker": "Ruth / Pocket recorder",
-        "text": "There should be half a bottle behind this shelf. I wiped the top. If you've got a whole one already, leave this one for somebody who's scared enough to drink the carpet.",
-        "duration": 10.3
-    },
-    {
-        "id": "spare-battery",
-        "title": "Spare Battery",
-        "speaker": "Eli / Field recorder",
-        "text": "The flashlight came back. It's not bright, but I can see my fingers again. I never thought I'd be this happy to count to five.",
-        "duration": 9.7
-    },
-    {
-        "id": "my-best-shoes",
-        "title": "My Best Shoes",
-        "speaker": "Nora / Pocket recorder",
-        "text": "These shoes cost me a week's pay. I bought them for a wedding. Now they're soaked all the way through. I keep polishing the toes with my sleeve. I don't know why.",
-        "duration": 11.9
-    },
-    {
-        "id": "leave-the-chair",
-        "title": "Leave the Chair",
-        "speaker": "Hal / Survey recorder",
-        "text": "If you're tempted to drag the chair with you, don't. It squeals on the wet carpet. I left it where the wall is dry. Sit down if you need to. Then go.",
-        "duration": 10.7
-    },
-    {
-        "id": "the-nap",
-        "title": "The Nap",
-        "speaker": "Sam / Office recorder",
-        "text": "I slept for a minute. Maybe. I dreamed I was home and woke up relieved. Then I opened my eyes properly. I'm going to have to wake up twice every time.",
-        "duration": 12.7
-    },
-    {
-        "id": "pockets",
-        "title": "Pockets",
-        "speaker": "Cal / Pocket recorder",
-        "text": "Left pocket. Wallet. Right pocket. Pen. Inside pocket. My daughter's school picture. I don't keep it in there anymore. I have it in my hand.",
-        "duration": 13.1
-    },
-    {
-        "id": "dry-socks",
-        "title": "Dry Socks",
-        "speaker": "Ruth / Pocket recorder",
-        "text": "I found dry socks in the bottom drawer. They don't match. I put them on anyway. If this tape outlasts me, I want it on record that for a little while my feet were warm.",
-        "duration": 13.7
-    },
-    {
-        "id": "bottle-cap",
-        "title": "The Bottle Cap",
-        "speaker": "Nora / Pocket recorder",
-        "text": "I touched the cap to see if it was sealed. Somebody had scratched an arrow into it. It points down when you hold the bottle upright. I'm leaving it here.",
-        "duration": 11.4
-    },
-    {
-        "id": "sit-by-me",
-        "title": "Sit By Me",
-        "speaker": "Mara / Handheld recorder",
-        "text": "You can sit for a minute if your legs won't work. I sat right here too. If you can't make yourself get up, try moving one finger. Then another. That's how I did it.",
-        "duration": 12.4
-    },
-    {
-        "id": "bad-good-morning",
-        "title": "Bad Good Morning",
-        "speaker": "Sam / Office recorder",
-        "text": "Good morning. Good morning. That's my voice from the television. I never recorded those words. It says it like it's been waiting for me to wake up.",
-        "duration": 10.3
-    },
-    {
-        "id": "what-it-dragged",
-        "title": "What It Dragged",
-        "speaker": "Eli / Field recorder",
-        "text": "Metal. Definitely metal. I heard it drag against the wall, stop, and tap three times. There it is again. The tapping is closer than the dragging.",
-        "duration": 10.7
-    },
-    {
-        "id": "don't-run-yet",
-        "title": "Don't Run Yet",
-        "speaker": "Hal / Survey recorder",
-        "text": "Stay behind the corner. Don't stick your head out. You'll see the shadow first if the light's still working. Mine stopped moving when I stopped breathing.",
-        "duration": 9.4
-    },
-    {
-        "id": "tape-in-my-voice",
-        "title": "Tape in My Voice",
-        "speaker": "Cal / Pocket recorder",
-        "text": "I found a tape labeled Cal, seven. I only brought six tapes. The first thing on it is me saying I only brought six tapes. I stopped it there.",
-        "duration": 11.7
-    },
-    {
-        "id": "a-light-for-him",
-        "title": "A Light for Him",
-        "speaker": "Ruth / Pocket recorder",
-        "text": "I keep leaving the flashlight on for the next person. I know what the handbook says about meeting anyone here. Somebody left a light for me once. Let me do the same.",
-        "duration": 11.4
-    },
-    {
-        "id": "not-a-tune",
-        "title": "Not a Tune",
-        "speaker": "Nora / Pocket recorder",
-        "text": "There's a gramophone. I thought I knew the song. It keeps dropping a beat where there shouldn't be one. Every time it goes quiet, something takes a step.",
-        "duration": 12.6
-    },
-    {
-        "id": "three-taps",
-        "title": "Three Taps",
-        "speaker": "Mara / Handheld recorder",
-        "text": "It knows the signal now. Three taps means wait. Two means come through. It did them in the right order. I still didn't open the door.",
-        "duration": 11.8
-    },
-    {
-        "id": "camera-down",
-        "title": "Camera Down",
-        "speaker": "Eli / Field recorder",
-        "text": "Put the camera down. Don't look at the watch. Watch the floor. See how that shadow has two edges? The one coming toward us isn't mine.",
-        "duration": 10.1
-    },
-    {
-        "id": "third-voice",
-        "title": "Third Voice",
-        "speaker": "Sam / Office recorder",
-        "text": "I counted aloud to see if there was an echo. One. Two. Something said three before I got there. I don't count out loud anymore.",
-        "duration": 12.2
-    },
-    {
-        "id": "not-a-letter",
-        "title": "Not a Letter",
-        "speaker": "Cal / Pocket recorder",
-        "text": "I wrote help on the back of a receipt. I tucked it under the door. The receipt slid back. Same ink. Same date. Somebody had underlined the part where I wrote alone.",
-        "duration": 13.0
-    },
-    {
-        "id": "hands-in-manila",
-        "title": "Hands in Manila",
-        "speaker": "Nora / Pocket recorder",
-        "text": "I held out my hand and he took it. We just stood there. His fingers were freezing. I could have stayed in that room until the light went out.",
-        "duration": 11.1
-    },
-    {
-        "id": "borrowed-name",
-        "title": "Borrowed Name",
-        "speaker": "Eli / Field recorder",
-        "text": "I keep saying Nora's name when I get scared. Saying it gives me a second to think. If you hear me say yours one day, I hope it means you're there.",
-        "duration": 10.3
-    },
-    {
-        "id": "coat-on-chair",
-        "title": "Coat on the Chair",
-        "speaker": "Ruth / Pocket recorder",
-        "text": "There's a coat on the chair. I put it there so the room would look occupied. I hate how much better that made me feel. Please take it if you're cold.",
-        "duration": 10.7
-    },
-    {
-        "id": "record-it-twice",
-        "title": "Record It Twice",
-        "speaker": "Hal / Survey recorder",
-        "text": "Record the instruction once for the next person. Record it again for yourself. I survived the longest when I stopped trying to sound like I knew what I was doing.",
-        "duration": 10.7
-    },
-    {
-        "id": "if-you-get-out",
-        "title": "If You Get Out",
-        "speaker": "Mara / Handheld recorder",
-        "text": "If you get out, you don't have to look anybody up. Just tell someone I said I was trying. You don't have to tell them how scared I was.",
-        "duration": 10.1
-    },
-    {
-        "id": "first-different-wall",
-        "title": "First Different Wall",
-        "speaker": "Sam / Office recorder",
-        "text": "The paint here is beige. I know how that sounds. I touched it for a whole minute. I forgot I could see a new color.",
-        "duration": 9.3
-    },
-    {
-        "id": "hall-with-air",
-        "title": "Hall with Air",
-        "speaker": "Cal / Pocket recorder",
-        "text": "There was a draft under the door. Real air. I could smell dust and something almost like rain. I don't know what's on the other side. For once, I want to find out.",
-        "duration": 14.0
-    },
-    {
-        "id": "your-turn",
-        "title": "Your Turn",
-        "speaker": "Ruth / Pocket recorder",
-        "text": "I thought leaving instructions was giving up. Then I heard a stranger's tape and realized I wasn't thinking about dying for the first time all day. All right. Your turn. Leave one for the next person.",
-        "duration": 13.3
-    },
-    {
-        "id": "both-ways",
-        "title": "Both Ways",
-        "speaker": "Eli / Field recorder",
-        "text": "At the junction we promised to wait exactly ten minutes if we got split up. I waited an hour. If you find this, you can stop waiting. I won't be angry.",
-        "duration": 11.1
-    },
-    {
-        "id": "end-of-reel",
-        "title": "End of Reel",
-        "speaker": "Nora / Pocket recorder",
-        "text": "If this clicks off, that's only the reel ending. I'm still going to take another step. There. I took it. I'll take the next one after you turn this off.",
-        "duration": 13.3
+        "id": "radio-log-08-last-broadcast",
+        "title": "Radio Log 08 — Last Broadcast",
+        "speaker": "Team channel 4 / Recovered radio log",
+        "text": "RHEA: STAIR DOOR! THERE! ON THE LEFT!\nSIMONE: It's locked! It's— there's a latch!\nPRIYA: Keep it busy! I'm going west!\nRHEA: PRIYA, NO!\nPRIYA: HEY! HEY! THIS WAY! COME GET ME!\nPRIYA: RHEA! SIMONE! I'M STILL RUNNING!\nRHEA: She's drawing it west. Get that door, Simone. Get it open!\nSIMONE: The latch is rusted. It won't— it won't turn!\nRHEA: Hit it! Hit it with your shoulder!\nSIMONE: It's open! It's open! Stairwell!\nPRIYA: RHEA!\nSIMONE: Priya! Come on! PRIYA!\nRHEA: Channel four. Channel four. Priya, answer me.\nPRIYA: I can't— I can't get back. It's between us and the stair. Take the tape. Take the tape and go.\nRHEA: Priya. Priya, no.\nPRIYA: Rhea. Go. Please. Go!\nRHEA: ...Simone. Go. Down the stairs.\nSIMONE: Rhea, come on!\nRHEA: I'm leaving the logs. Somebody after us needs to hear this.\nRHEA: If you're hearing this— count heads. Stay on channel four.\nRHEA: And if you hear us on the radio— don't answer.\nSIMONE: RHEA!\nRHEA: GO, SIMONE!\nRHEA: No— not yet—!\nSIMONE: This is Simone Adeyemi. Final broadcast.\nSIMONE: Five walked in. One walked out. ...Channel four is closed.",
+        "duration": 96.06,
+        "captions": [
+            {"t": 0.62, "d": 2.65, "speaker": "Rhea", "text": "STAIR DOOR! THERE! ON THE LEFT!"},
+            {"t": 3.32, "d": 2.92, "speaker": "Simone", "text": "It's locked! It's— there's a latch!"},
+            {"t": 6.29, "d": 2.59, "speaker": "Priya", "text": "Keep it busy! I'm going west!"},
+            {"t": 8.93, "d": 1.42, "speaker": "Rhea", "text": "PRIYA, NO!"},
+            {"t": 10.46, "d": 3.24, "speaker": "Priya", "text": "HEY! HEY! THIS WAY! COME GET ME!"},
+            {"t": 14.04, "d": 3.30, "speaker": "Priya", "text": "RHEA! SIMONE! I'M STILL RUNNING!"},
+            {"t": 17.49, "d": 3.99, "speaker": "Rhea", "text": "She's drawing it west. Get that door, Simone. Get it open!"},
+            {"t": 21.53, "d": 4.16, "speaker": "Simone", "text": "The latch is rusted. It won't— it won't turn!"},
+            {"t": 25.74, "d": 2.17, "speaker": "Rhea", "text": "Hit it! Hit it with your shoulder!"},
+            {"t": 28.06, "d": 2.81, "speaker": "Simone", "text": "It's open! It's open! Stairwell!"},
+            {"t": 31.37, "d": 1.11, "speaker": "Priya", "text": "RHEA!"},
+            {"t": 32.68, "d": 2.59, "speaker": "Simone", "text": "Priya! Come on! PRIYA!"},
+            {"t": 35.57, "d": 3.23, "speaker": "Rhea", "text": "Channel four. Channel four. Priya, answer me."},
+            {"t": 39.70, "d": 9.14, "speaker": "Priya", "text": "I can't— I can't get back. It's between us and the stair. Take the tape. Take the tape and go."},
+            {"t": 49.35, "d": 2.55, "speaker": "Rhea", "text": "Priya. Priya, no."},
+            {"t": 52.40, "d": 3.69, "speaker": "Priya", "text": "Rhea. Go. Please. Go!"},
+            {"t": 57.00, "d": 3.36, "speaker": "Rhea", "text": "...Simone. Go. Down the stairs."},
+            {"t": 60.80, "d": 2.34, "speaker": "Simone", "text": "Rhea, come on!"},
+            {"t": 63.64, "d": 4.19, "speaker": "Rhea", "text": "I'm leaving the logs. Somebody after us needs to hear this."},
+            {"t": 68.38, "d": 4.22, "speaker": "Rhea", "text": "If you're hearing this— count heads. Stay on channel four."},
+            {"t": 73.30, "d": 3.88, "speaker": "Rhea", "text": "And if you hear us on the radio— don't answer."},
+            {"t": 77.78, "d": 1.01, "speaker": "Simone", "text": "RHEA!"},
+            {"t": 78.95, "d": 1.62, "speaker": "Rhea", "text": "GO, SIMONE!"},
+            {"t": 80.62, "d": 1.76, "speaker": "Rhea", "text": "No— not yet—!"},
+            {"t": 84.78, "d": 3.29, "speaker": "Simone", "text": "This is Simone Adeyemi. Final broadcast."},
+            {"t": 88.67, "d": 5.64, "speaker": "Simone", "text": "Five walked in. One walked out. ...Channel four is closed."}
+        ]
     }
 ];

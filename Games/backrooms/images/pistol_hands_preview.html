@@ -1,0 +1,1092 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>M1911 // Two-Hand Viewmodel</title>
+  <style>
+    :root {
+      --ink: #f2ede0;
+      --muted: rgba(242, 237, 224, .62);
+      --dim: rgba(242, 237, 224, .38);
+      --line: rgba(242, 237, 224, .15);
+      --panel: rgba(12, 13, 11, .62);
+      --panel-solid: rgba(14, 15, 13, .88);
+      --amber: #f0a23a;
+      --amber-soft: rgba(240, 162, 58, .16);
+      --teal: #7fd6cc;
+      --danger: #ff7a55;
+      --mono: "Cascadia Mono", "Consolas", "SFMono-Regular", "Liberation Mono", monospace;
+      --sans: "Bahnschrift", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; width: 100%; height: 100%; overflow: hidden;
+      background: #0d0c09; color: var(--ink); font-family: var(--sans);
+      -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none;
+    }
+    button { font: inherit; color: inherit; }
+    #stage { position: fixed; inset: 0; overflow: hidden; }
+    #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+    /* Soft lens treatment: vignette + faint scanlines, never hides the rig. */
+    #lens {
+      position: absolute; inset: 0; pointer-events: none; z-index: 2;
+      background:
+        radial-gradient(ellipse at 55% 46%, rgba(0,0,0,0) 46%, rgba(4,5,4,.34) 82%, rgba(2,3,2,.68) 100%),
+        repeating-linear-gradient(to bottom, rgba(0,0,0,.075) 0, rgba(0,0,0,.075) 1px, transparent 1px, transparent 3px);
+      mix-blend-mode: multiply;
+    }
+    #warmth {
+      position: absolute; inset: 0; pointer-events: none; z-index: 3;
+      background: linear-gradient(180deg, rgba(255, 205, 118, .06), rgba(255, 222, 160, 0) 34%, rgba(10, 11, 7, .06));
+      mix-blend-mode: soft-light;
+    }
+    #ui { position: absolute; inset: 0; z-index: 5; pointer-events: none; display: flex; flex-direction: column; }
+    .topbar {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+      padding: clamp(10px, 1.45vw, 18px) clamp(12px, 2.2vw, 28px) 0;
+    }
+    .brand { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+    .brand .mark {
+      width: 9px; height: 9px; margin-top: 4px; flex: 0 0 auto; background: var(--amber);
+      box-shadow: 0 0 14px rgba(240, 162, 58, .65);
+    }
+    .eyebrow {
+      font: 600 9.5px/1.2 var(--mono); letter-spacing: .22em; color: var(--amber);
+      text-transform: uppercase; margin-bottom: 5px; white-space: nowrap;
+    }
+    h1 {
+      margin: 0; font-weight: 650; font-size: clamp(16px, 1.82vw, 26px); line-height: 1.02;
+      letter-spacing: .055em; text-transform: uppercase; text-shadow: 0 2px 18px rgba(0,0,0,.55);
+      white-space: nowrap;
+    }
+    h1 .slash { color: var(--amber); font-weight: 500; padding: 0 .18em; }
+    h1 .thin { color: var(--muted); font-weight: 400; }
+    .subline {
+      margin-top: 5px; font: 500 9.5px/1.3 var(--mono); letter-spacing: .13em;
+      color: var(--muted); text-transform: uppercase;
+    }
+    .telemetry {
+      flex: 0 1 auto; display: grid; grid-template-columns: repeat(4, minmax(68px, auto));
+      gap: 0; border: 1px solid var(--line); background: var(--panel);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      padding: 9px 2px 8px; min-width: 0;
+    }
+    .stat { padding: 0 12px; border-left: 1px solid var(--line); min-width: 0; }
+    .stat:first-child { border-left: 0; }
+    .stat .k { font: 600 8.5px/1 var(--mono); letter-spacing: .16em; color: var(--dim); text-transform: uppercase; margin-bottom: 6px; }
+    .stat .v { font: 600 13px/1 var(--mono); letter-spacing: .04em; color: var(--ink); white-space: nowrap; }
+    .stat .v.good { color: var(--teal); }
+    .stat .v.warn { color: var(--amber); }
+    .stat .v.hot { color: var(--danger); }
+    .stat .bar { height: 2px; margin-top: 6px; background: rgba(255,255,255,.10); overflow: hidden; }
+    .stat .bar i { display: block; height: 100%; width: 0%; background: var(--amber); transition: width .08s linear; }
+    .stat .v.good + .bar i { background: var(--teal); }
+    .controls {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+      padding: 9px clamp(12px, 2.2vw, 28px) 0; pointer-events: none;
+    }
+    .controls button {
+      pointer-events: auto; cursor: pointer; border: 1px solid var(--line);
+      background: var(--panel); color: rgba(242,237,224,.82);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      height: 28px; padding: 0 11px; font: 600 9.5px/1 var(--mono); letter-spacing: .12em;
+      text-transform: uppercase; white-space: nowrap; transition: background .12s, border-color .12s, color .12s, transform .08s;
+    }
+    .controls button:hover { border-color: rgba(242,237,224,.45); color: #fff; background: rgba(24,25,21,.82); }
+    .controls button:active { transform: translateY(1px); }
+    .controls button:focus-visible { outline: 1px solid var(--amber); outline-offset: 2px; }
+    .controls button .key { color: var(--dim); margin-right: 6px; font-weight: 500; }
+    .controls button.active { background: var(--amber); border-color: var(--amber); color: #1a1408; }
+    .controls button.active .key { color: rgba(26,20,8,.62); }
+    .controls button.ghost.active { background: var(--amber-soft); border-color: rgba(240,162,58,.65); color: var(--amber); }
+    .controls button.reload.active { background: transparent; border-color: var(--amber); color: var(--amber); }
+    .controls .sep { width: 1px; height: 20px; background: var(--line); margin: 0 4px; flex: 0 0 auto; }
+    .spacer { flex: 1 1 auto; }
+    .hint {
+      padding: 5px clamp(12px, 2.2vw, 28px) 0; color: var(--dim);
+      font: 500 8.5px/1.35 var(--mono); letter-spacing: .13em; text-transform: uppercase;
+    }
+    .hint b { color: var(--muted); font-weight: 600; }
+    #mode-pill {
+      position: absolute; left: clamp(12px, 2.4vw, 30px); bottom: calc(15% + 12px);
+      display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line);
+      background: var(--panel); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      padding: 6px 10px; font: 600 9px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted);
+      z-index: 6; pointer-events: none; transition: bottom .18s, opacity .18s;
+    }
+    #mode-pill i { width: 6px; height: 6px; background: var(--teal); box-shadow: 0 0 8px rgba(127,214,204,.6); display: block; }
+    #mode-pill.amber i { background: var(--amber); box-shadow: 0 0 8px rgba(240,162,58,.6); }
+    body.hide-hud #mode-pill { bottom: 14px; }
+    /* Mock in-game HUD safe area (bottom 15%). */
+    #hud-zone {
+      position: absolute; left: 0; right: 0; bottom: 0; height: 15%; min-height: 76px; z-index: 4;
+      pointer-events: none; transition: opacity .2s ease;
+      background: linear-gradient(180deg, rgba(6,7,6,0) 0%, rgba(6,7,6,.46) 30%, rgba(6,7,6,.80) 100%);
+      border-top: 1px solid rgba(240,162,58,0); display: flex; align-items: flex-end;
+    }
+    body.hide-hud #hud-zone { opacity: 0; }
+    body.hide-hud .safe-edge { opacity: 0; }
+    #hud-zone::before {
+      content: "HUD SAFE AREA // BOTTOM 15%"; position: absolute; top: 0; right: clamp(12px, 2.4vw, 30px);
+      transform: translateY(-50%); padding: 2px 6px; font: 600 8px/1.2 var(--mono); letter-spacing: .16em;
+      color: var(--amber); background: rgba(12,13,11,.82); border: 1px solid rgba(240,162,58,.28);
+    }
+    .hud-row {
+      width: 100%; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
+      padding: 0 clamp(12px, 2.4vw, 30px) clamp(10px, 1.8vh, 16px);
+    }
+    .hud-card { border: 1px solid var(--line); background: rgba(10,11,10,.74); padding: 8px 10px; }
+    .hud-health { min-width: 128px; }
+    .hud-health .hl { display: flex; justify-content: space-between; font: 600 8.5px/1 var(--mono); letter-spacing: .14em; color: var(--muted); margin-bottom: 6px; }
+    .hud-health .pips { display: flex; gap: 3px; }
+    .hud-health .pips i { width: 11px; height: 5px; background: var(--ink); opacity: .88; }
+    .hud-slots { display: flex; align-items: flex-end; gap: 4px; }
+    .slot {
+      width: 74px; min-height: 44px; border: 1px solid var(--line); background: rgba(10,11,10,.72);
+      display: flex; align-items: center; gap: 7px; padding: 6px 7px; opacity: .68;
+    }
+    .slot.active { opacity: 1; border-color: rgba(240,162,58,.6); background: rgba(20,18,12,.86); min-height: 54px; }
+    .slot .num { align-self: flex-start; font: 600 8px/1 var(--mono); color: var(--dim); }
+    .slot.active .num { color: var(--amber); }
+    .slot .glyph { width: 26px; height: 19px; flex: 0 0 auto; border: 1px solid currentColor; color: var(--muted); position: relative; border-radius: 2px 2px 4px 4px; }
+    .slot .glyph::before { content: ""; position: absolute; left: 4px; top: 5px; width: 14px; height: 4px; background: currentColor; opacity: .8; }
+    .slot .glyph::after { content: ""; position: absolute; left: 14px; top: 8px; width: 4px; height: 9px; background: currentColor; transform: skewX(-12deg); opacity: .8; }
+    .slot.active .glyph { color: var(--amber); }
+    .slot .name { font: 600 8.5px/1.15 var(--mono); letter-spacing: .10em; color: var(--ink); }
+    .slot .sub { margin-top: 3px; font: 500 7.5px/1 var(--mono); letter-spacing: .08em; color: var(--muted); }
+    .hud-hint { max-width: 240px; text-align: right; font: 500 8.5px/1.5 var(--mono); letter-spacing: .10em; color: var(--muted); text-transform: uppercase; }
+    .hud-hint kbd { font: inherit; color: var(--ink); border: 1px solid var(--line); padding: 1px 4px; background: rgba(255,255,255,.05); }
+    .safe-edge { position: absolute; z-index: 4; pointer-events: none; width: 16px; height: 16px; border-color: rgba(242,237,224,.34); border-style: solid; transition: opacity .2s; }
+    .safe-edge.tl { left: 8px; top: 8px; border-width: 1px 0 0 1px; }
+    .safe-edge.tr { right: 8px; top: 8px; border-width: 1px 1px 0 0; }
+    .safe-edge.bl { left: 8px; bottom: 8px; border-width: 0 0 1px 1px; }
+    .safe-edge.br { right: 8px; bottom: 8px; border-width: 0 1px 1px 0; }
+    #reticle { position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; z-index: 4; pointer-events: none; opacity: .44; transition: opacity .2s; }
+    body.hide-hud #reticle { opacity: 0; }
+    #reticle::before, #reticle::after { content: ""; position: absolute; background: rgba(244,240,224,.8); box-shadow: 0 0 3px rgba(0,0,0,.8); }
+    #reticle::before { left: 8px; top: 0; width: 1px; height: 18px; }
+    #reticle::after { top: 8px; left: 0; height: 1px; width: 18px; }
+    #inspect-badge {
+      position: absolute; right: clamp(12px, 2.4vw, 30px); bottom: calc(15% + 12px); z-index: 6; display: none;
+      border: 1px solid rgba(240,162,58,.5); background: rgba(12,13,11,.82); padding: 6px 10px;
+      font: 600 9px/1.2 var(--mono); letter-spacing: .14em; color: var(--amber); text-transform: uppercase;
+    }
+    body.inspect #inspect-badge { display: block; }
+    body.inspect #reticle { opacity: 0; }
+    #loading {
+      position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+      background: #0d0c09; color: var(--muted); font: 600 10px/1.5 var(--mono); letter-spacing: .2em; text-align: center; padding: 24px;
+      transition: opacity .35s ease;
+    }
+    #loading.done { opacity: 0; pointer-events: none; }
+    #loading .ring { width: 26px; height: 26px; border: 1px solid rgba(240,162,58,.25); border-top-color: var(--amber); border-radius: 50%; animation: spin 1s linear infinite; }
+    #loading.error .ring { display: none; }
+    #loading.error { color: var(--danger); }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (max-width: 900px) {
+      .telemetry { grid-template-columns: repeat(4, minmax(56px, auto)); }
+      .stat { padding: 0 8px; }
+      .hud-hint { display: none; }
+    }
+    @media (max-width: 680px) {
+      .topbar { flex-direction: column; gap: 8px; padding-top: 10px; }
+      .brand .mark { margin-top: 4px; }
+      .eyebrow { font-size: 8px; margin-bottom: 4px; }
+      h1 { font-size: 16px; letter-spacing: .04em; }
+      .subline { display: none; }
+      .telemetry { width: 100%; grid-template-columns: repeat(4, 1fr); padding: 6px 0 6px; }
+      .stat { padding: 0 7px; }
+      .stat .k { font-size: 7.5px; margin-bottom: 4px; }
+      .stat .v { font-size: 11px; }
+      .stat .bar { margin-top: 4px; }
+      .controls { padding-top: 8px; gap: 4px; }
+      .controls button { height: 27px; padding: 0 7px; font-size: 8px; letter-spacing: .08em; }
+      .controls button .key { margin-right: 3px; }
+      .controls .sep { display: none; }
+      .hint { display: none; }
+      #mode-pill { bottom: calc(15% + 8px); font-size: 8px; padding: 5px 7px; }
+      #inspect-badge { bottom: calc(15% + 8px); font-size: 8px; padding: 5px 7px; }
+      .hud-row { padding: 0 8px 8px; gap: 6px; }
+      .hud-health { min-width: 0; padding: 6px 7px; flex: 0 1 auto; }
+      .hud-health .pips i { width: 7px; height: 4px; }
+      .hud-slots { gap: 3px; }
+      .slot { width: 40px; padding: 5px; min-height: 36px; justify-content: center; }
+      .slot .num { position: absolute; margin: -16px 0 0 -22px; display: none; }
+      .slot .name, .slot .sub { display: none; }
+      .slot.active { min-height: 44px; }
+      #hud-zone::before { font-size: 7px; right: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="view" aria-label="M1911 two-hand first-person viewmodel"></canvas>
+    <div id="lens"></div>
+    <div id="warmth"></div>
+    <div class="safe-edge tl"></div><div class="safe-edge tr"></div><div class="safe-edge bl"></div><div class="safe-edge br"></div>
+    <div id="reticle"></div>
+    <div id="ui">
+      <div class="topbar">
+        <div class="brand">
+          <div class="mark"></div>
+          <div>
+            <div class="eyebrow">Field equipment // First-person rig study</div>
+            <h1>M1911 <span class="slash">//</span> <span class="thin">Two-Hand Viewmodel</span></h1>
+            <div class="subline">Procedural gloves &amp; hazmat sleeves &nbsp;·&nbsp; CC0 M1911 &nbsp;·&nbsp; 60 fps animation staging</div>
+          </div>
+        </div>
+        <div class="telemetry" aria-label="Rig telemetry">
+          <div class="stat"><div class="k">Two-hand grip</div><div class="v good" id="t-grip">100%</div><div class="bar"><i id="b-grip"></i></div></div>
+          <div class="stat"><div class="k">Draw</div><div class="v" id="t-draw">READY</div><div class="bar"><i id="b-draw"></i></div></div>
+          <div class="stat"><div class="k">Recoil kick</div><div class="v" id="t-kick">0.00</div><div class="bar"><i id="b-kick"></i></div></div>
+          <div class="stat"><div class="k">Reload</div><div class="v" id="t-reload">STANDBY</div><div class="bar"><i id="b-reload"></i></div></div>
+        </div>
+      </div>
+      <div class="controls" role="toolbar" aria-label="Viewmodel controls">
+        <button type="button" data-action="idle" class="active"><span class="key">1</span>Idle</button>
+        <button type="button" data-action="walk"><span class="key">2</span>Walk</button>
+        <button type="button" data-action="draw"><span class="key">3</span>Draw / Lower</button>
+        <button type="button" data-action="fire"><span class="key">4</span>Fire</button>
+        <button type="button" data-action="reload" class="reload"><span class="key">5</span>Reload <span style="opacity:.6">1.5s</span></button>
+        <button type="button" data-action="reset"><span class="key">R</span>Reset</button>
+        <span class="sep"></span>
+        <button type="button" data-action="hud" class="ghost active"><span class="key">H</span>HUD Zone</button>
+        <button type="button" data-action="inspect" class="ghost"><span class="key">V</span>Inspect: Hero</button>
+      </div>
+      <div class="hint"><b>LMB / 4</b> Fire &nbsp;·&nbsp; <b>RMB drag</b> Inspect orbit &nbsp;·&nbsp; <b>Wheel</b> Inspect zoom &nbsp;·&nbsp; <b>1–5</b> Actions &nbsp;·&nbsp; <b>H</b> Toggle safe area</div>
+    </div>
+    <div id="mode-pill"><i></i><span id="mode-text">Two-hand grip · idle</span></div>
+    <div id="inspect-badge">Inspect camera // drag to orbit · wheel to zoom</div>
+    <div id="hud-zone" aria-hidden="true">
+      <div class="hud-row">
+        <div class="hud-card hud-health">
+          <div class="hl"><span>HEALTH</span><span>100%</span></div>
+          <div class="pips"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div class="hud-slots">
+          <div class="slot"><span class="num">1</span><span class="glyph"></span><span><div class="name">PISTOL</div><div class="sub">M1911 · .45</div></span></div>
+          <div class="slot active"><span class="num">2</span><span class="glyph"></span><span><div class="name">SIDEARM</div><div class="sub">15 RDS · READY</div></span></div>
+          <div class="slot"><span class="num">3</span><span class="glyph"></span><span><div class="name">TASER</div><div class="sub">STANDBY</div></span></div>
+        </div>
+        <div class="hud-hint"><kbd>F</kbd> Fire &nbsp; <kbd>5</kbd> Reload &nbsp; <kbd>H</kbd> Safe area<br>HTML mock of in-game HUD band</div>
+      </div>
+    </div>
+    <div id="loading"><div class="ring"></div><div id="loading-text">Loading M1911 and calibrating two-hand rig</div></div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="GLTFLoader.js"></script>
+  <script src="pistol_glb_data.js"></script>
+  <script src="pistol_viewmodel.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    var $ = function (s) { return document.querySelector(s); };
+    var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+    var loading = $('#loading'), loadingText = $('#loading-text');
+    var canvas = $('#view');
+    var api = window.__pistolPreview = {
+      ready: false, error: null, rig: null, app: null,
+      getState: null, getScreenBounds: null
+    };
+
+    function setError(err) {
+      api.error = String(err && err.message || err);
+      loading.classList.add('error');
+      loading.classList.remove('done');
+      loadingText.textContent = 'PREVIEW ERROR // ' + api.error;
+      console.error('[pistol preview]', err);
+    }
+
+    if (typeof THREE === 'undefined') { setError('three.js r128 failed to load'); return; }
+    if (typeof PistolHands === 'undefined') { setError('pistol_viewmodel.js failed to load'); return; }
+
+    /* ---------------------------------------------------------------- *
+     * Renderer / cameras / lights
+     * ---------------------------------------------------------------- */
+    var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.autoClear = false;
+
+    var viewScene = new THREE.Scene();
+    var heroCamera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.015, 8);
+    var inspectCamera = new THREE.PerspectiveCamera(30, window.innerWidth / window.innerHeight, 0.02, 8);
+    var viewCamera = heroCamera; // kept for API compatibility
+
+    // Same viewmodel lighting rig as the main game.
+    viewScene.add(new THREE.HemisphereLight(0xfff1d1, 0x786c55, 0.68));
+    var keyLight = new THREE.DirectionalLight(0xffebc5, 0.88);
+    keyLight.position.set(-3, 5, 2);
+    var rimLight = new THREE.DirectionalLight(0xe6f6ff, 1.14);
+    rimLight.position.set(3, 2, -4);
+    viewScene.add(keyLight, rimLight);
+
+    // Muzzle flash light lives under the gun pivot so it follows recoil/reload.
+    var muzzleLight = new THREE.PointLight(0xffc27a, 0, 3.2, 2);
+
+    /* ---------------------------------------------------------------- *
+     * Mock Backrooms backdrop rendered with the hero lens
+     * ---------------------------------------------------------------- */
+    var bgScene = new THREE.Scene();
+    bgScene.fog = new THREE.Fog(0x17150d, 3.2, 11.5);
+    (function buildBackdrop() {
+      function noiseCanvas(w, h, draw) {
+        var c = document.createElement('canvas'); c.width = w; c.height = h;
+        draw(c.getContext('2d'), w, h);
+        return c;
+      }
+      var wallC = noiseCanvas(512, 512, function (g, w, h) {
+        g.fillStyle = '#8f8545'; g.fillRect(0, 0, w, h);
+        for (var x = 0; x < w; x += 32) {
+          g.fillStyle = (x / 32) % 2 ? 'rgba(35,32,15,.13)' : 'rgba(255,240,170,.055)';
+          g.fillRect(x, 0, 15, h);
+          g.fillStyle = 'rgba(25,23,12,.16)'; g.fillRect(x + 30, 0, 2, h);
+        }
+        for (var i = 0; i < 860; i++) {
+          var px = Math.random() * w, py = Math.random() * h, a = Math.random() * .055;
+          g.fillStyle = Math.random() < .55 ? 'rgba(20,16,7,' + a + ')' : 'rgba(255,236,160,' + a * .6 + ')';
+          g.fillRect(px, py, 2 + Math.random() * 10, 1 + Math.random() * 3);
+        }
+        var grd = g.createLinearGradient(0, 0, 0, h);
+        grd.addColorStop(0, 'rgba(15,13,7,.35)'); grd.addColorStop(.25, 'rgba(0,0,0,0)');
+        grd.addColorStop(.82, 'rgba(0,0,0,0)'); grd.addColorStop(1, 'rgba(15,13,7,.42)');
+        g.fillStyle = grd; g.fillRect(0, 0, w, h);
+        g.strokeStyle = 'rgba(30,26,12,.18)'; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(0, 2); g.lineTo(w, 2); g.stroke();
+      });
+      var floorC = noiseCanvas(512, 512, function (g, w, h) {
+        g.fillStyle = '#6f6640'; g.fillRect(0, 0, w, h);
+        for (var i = 0; i < 6000; i++) {
+          g.fillStyle = 'rgba(' + (Math.random() < .5 ? '25,22,10' : '235,214,140') + ',' + (Math.random() * .09) + ')';
+          g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 3, 2 + Math.random() * 3);
+        }
+        g.strokeStyle = 'rgba(24,21,10,.34)'; g.lineWidth = 3;
+        for (var k = 0; k <= 4; k++) {
+          g.beginPath(); g.moveTo(k * w / 4, 0); g.lineTo(k * w / 4, h); g.stroke();
+          g.beginPath(); g.moveTo(0, k * h / 4); g.lineTo(w, k * h / 4); g.stroke();
+        }
+      });
+      var ceilC = noiseCanvas(256, 256, function (g, w, h) {
+        g.fillStyle = '#8e8767'; g.fillRect(0, 0, w, h);
+        for (var i = 0; i < 1200; i++) {
+          g.fillStyle = 'rgba(' + (Math.random() < .5 ? '20,18,12' : '230,220,180') + ',' + (Math.random() * .08) + ')';
+          g.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+        }
+        g.strokeStyle = 'rgba(22,20,14,.55)'; g.lineWidth = 5;
+        g.strokeRect(2, 2, w - 4, h - 4);
+        g.strokeStyle = 'rgba(228,218,178,.16)'; g.lineWidth = 1;
+        g.strokeRect(8, 8, w - 16, h - 16);
+      });
+      function tex(c, rx, ry, srgb) {
+        var t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(rx, ry); t.anisotropy = 4; if (srgb !== false) t.encoding = THREE.sRGBEncoding;
+        return t;
+      }
+      var wallMat = new THREE.MeshStandardMaterial({ map: tex(wallC, 5, 1), color: 0xd8ca8c, roughness: 0.95, metalness: 0 });
+      var floorMat = new THREE.MeshStandardMaterial({ map: tex(floorC, 5, 5), color: 0xc9bc8b, roughness: 0.96, metalness: 0 });
+      var ceilMat = new THREE.MeshStandardMaterial({ map: tex(ceilC, 6, 6), color: 0xbcb28f, roughness: 0.96, metalness: 0 });
+      var trimMat = new THREE.MeshStandardMaterial({ color: 0x4c4328, roughness: 0.8 });
+
+      bgScene.add(new THREE.HemisphereLight(0xffefc2, 0x3d3522, 0.52));
+      var bd = new THREE.DirectionalLight(0xffe2ad, 0.34); bd.position.set(-1, 4, 2); bgScene.add(bd);
+      var bd2 = new THREE.DirectionalLight(0xc9dcff, 0.16); bd2.position.set(3, 1.5, -4); bgScene.add(bd2);
+
+      var floor = new THREE.Mesh(new THREE.PlaneGeometry(18, 18), floorMat);
+      floor.rotation.x = -Math.PI / 2; floor.position.set(0, -1.04, -3.6); bgScene.add(floor);
+      var ceil = new THREE.Mesh(new THREE.PlaneGeometry(18, 18), ceilMat);
+      ceil.rotation.x = Math.PI / 2; ceil.position.set(0, 1.35, -3.6); bgScene.add(ceil);
+
+      // Back wall.
+      var back = new THREE.Mesh(new THREE.PlaneGeometry(16, 2.39), wallMat);
+      back.position.set(0, 0.155, -6.4); bgScene.add(back);
+      var baseboard = new THREE.Mesh(new THREE.BoxGeometry(16, 0.17, 0.06), trimMat);
+      baseboard.position.set(0, -0.955, -6.35); bgScene.add(baseboard);
+      var rail = new THREE.Mesh(new THREE.BoxGeometry(16, 0.035, 0.05), trimMat);
+      rail.position.set(0, 0.18, -6.37); bgScene.add(rail);
+
+      // Dark corridor opening at left + exit sign.
+      var opening = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 2.06), new THREE.MeshBasicMaterial({ color: 0x100f0b }));
+      opening.position.set(-2.55, -0.03, -6.30); bgScene.add(opening);
+      var frameMat = new THREE.MeshStandardMaterial({ color: 0x6e6548, roughness: 0.78 });
+      var fTop = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.09, 0.12), frameMat); fTop.position.set(-2.55, 1.04, -6.27); bgScene.add(fTop);
+      var fL = new THREE.Mesh(new THREE.BoxGeometry(0.09, 2.1, 0.12), frameMat); fL.position.set(-3.11, -0.01, -6.27); bgScene.add(fL);
+      var fR = new THREE.Mesh(new THREE.BoxGeometry(0.09, 2.1, 0.12), frameMat); fR.position.set(-1.99, -0.01, -6.27); bgScene.add(fR);
+      var exitCanvas = noiseCanvas(256, 96, function (g, w, h) {
+        g.fillStyle = '#16140f'; g.fillRect(0, 0, w, h);
+        g.strokeStyle = '#5b513d'; g.lineWidth = 5; g.strokeRect(4, 4, w - 8, h - 8);
+        g.fillStyle = '#ff5b35'; g.font = '700 54px Consolas, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.shadowColor = 'rgba(255,80,40,.9)'; g.shadowBlur = 16; g.fillText('EXIT', w / 2, h / 2 + 2);
+      });
+      var exitMat = new THREE.MeshBasicMaterial({ map: tex(exitCanvas, 1, 1), toneMapped: false });
+      var exitSign = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.27), exitMat);
+      exitSign.position.set(-2.55, 1.32, -6.28); bgScene.add(exitSign);
+
+      // Right partition wall to create the classic corner.
+      var part = new THREE.Mesh(new THREE.BoxGeometry(4.6, 2.39, 0.14), wallMat);
+      part.position.set(3.75, 0.155, -4.35); bgScene.add(part);
+      var partBase = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.17, 0.18), trimMat);
+      partBase.position.set(3.75, -0.955, -4.29); bgScene.add(partBase);
+      var column = new THREE.Mesh(new THREE.BoxGeometry(0.36, 2.39, 0.44), wallMat);
+      column.position.set(1.52, 0.155, -4.33); bgScene.add(column);
+
+      // Fluorescent ceiling panels.
+      function glowTexture() {
+        var c = document.createElement('canvas'); c.width = 128; c.height = 64;
+        var g = c.getContext('2d'); var grd = g.createRadialGradient(64, 32, 2, 64, 32, 62);
+        grd.addColorStop(0, 'rgba(255,246,205,1)'); grd.addColorStop(.5, 'rgba(255,232,165,.62)'); grd.addColorStop(1, 'rgba(255,220,150,0)');
+        g.fillStyle = grd; g.fillRect(0, 0, 128, 64); return new THREE.CanvasTexture(c);
+      }
+      var glowTex = glowTexture();
+      var panelMat = new THREE.MeshBasicMaterial({ color: 0xfff3c4, toneMapped: false });
+      var haloMat = new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, opacity: 0.62, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+      var panelPos = [[-1.35, -1.9, 0.92, 0.46], [1.25, -3.1, 0.92, 0.46], [-1.35, -4.35, 0.92, 0.46], [1.3, -5.55, 0.92, 0.46], [3.2, -2.0, 0.92, 0.46]];
+      for (var pi = 0; pi < panelPos.length; pi++) {
+        var p = panelPos[pi];
+        var panel = new THREE.Mesh(new THREE.PlaneGeometry(p[2], p[3]), panelMat);
+        panel.rotation.x = Math.PI / 2; panel.position.set(p[0], 1.338, p[1]); bgScene.add(panel);
+        var halo = new THREE.Mesh(new THREE.PlaneGeometry(p[2] * 2.3, p[3] * 2.6), haloMat);
+        halo.material = haloMat.clone();
+        halo.rotation.x = Math.PI / 2; halo.position.set(p[0], 1.332, p[1]); bgScene.add(halo);
+      }
+    })();
+
+    /* ---------------------------------------------------------------- *
+     * GLB + materials + preview-only muzzle flash
+     * ---------------------------------------------------------------- */
+    function parseGltfPistol(callback) {
+      var finished = false;
+      function done(err, mount) { if (finished) return; finished = true; callback(err, mount); }
+      try {
+        if (!window.__PISTOL_GLB_B64 || typeof THREE.GLTFLoader !== 'function') { done(new Error('M1911 GLB data or loader missing')); return; }
+        var bin = atob(window.__PISTOL_GLB_B64);
+        var bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        new THREE.GLTFLoader().parse(bytes.buffer, '', function (gltf) {
+          try {
+            var raw = gltf.scene;
+            raw.updateMatrixWorld(true);
+            var preBox = new THREE.Box3().setFromObject(raw);
+            var center = preBox.getCenter(new THREE.Vector3());
+            raw.position.sub(center);
+            var pivot = new THREE.Group(); pivot.name = 'M1911 Pistol'; pivot.add(raw); pivot.updateMatrixWorld(true);
+            var finalBox = new THREE.Box3().setFromObject(pivot);
+            var muzzleLocal = new THREE.Vector3(0, 0.059 - center.y, finalBox.min.z - 0.004);
+            var tuned = new Map();
+            raw.traverse(function (part) {
+              if (!part.isMesh) return;
+              part.castShadow = false; part.receiveShadow = false; part.frustumCulled = false;
+              var baseMat = part.material;
+              if (!tuned.has(baseMat.uuid)) {
+                var mat = baseMat.clone();
+                if (mat.name === 'WPN_1911' || mat.name === 'WPN_1911.001') {
+                  if (mat.map) {
+                    mat.emissive = new THREE.Color(0xffffff);
+                    mat.emissiveMap = mat.map;
+                    mat.emissiveIntensity = 0.19;
+                  }
+                  if (mat.color) mat.color.multiplyScalar(1.10);
+                  mat.envMapIntensity = 0.65;
+                } else if (mat.name === 'WPN_ATT_GlowSight.006') {
+                  mat.toneMapped = false;
+                }
+                tuned.set(baseMat.uuid, mat);
+              }
+              part.material = tuned.get(baseMat.uuid);
+            });
+            var pistol = pivot;
+            pistol.scale.setScalar(1.62);
+            pistol.position.set(-0.002, 0.043, -0.11);
+            var mount = new THREE.Group();
+            mount.name = 'Pistol mount';
+            mount.add(pistol);
+            mount.userData = { device: pistol, isGltf: true, flash: null, laserEmitter: null, muzzle: new THREE.Object3D() };
+            mount.userData.muzzle.position.copy(muzzleLocal);
+            pistol.add(mount.userData.muzzle);
+
+            // Muzzle flash: three crossed additive planes (preview stand-in for the game flash).
+            var flashCanvas = document.createElement('canvas'); flashCanvas.width = 128; flashCanvas.height = 128;
+            var fg = flashCanvas.getContext('2d');
+            var grad = fg.createRadialGradient(64, 64, 2, 64, 64, 62);
+            grad.addColorStop(0, 'rgba(255,255,238,1)');
+            grad.addColorStop(.18, 'rgba(255,236,172,.98)');
+            grad.addColorStop(.42, 'rgba(255,178,78,.66)');
+            grad.addColorStop(1, 'rgba(255,120,30,0)');
+            fg.fillStyle = grad; fg.fillRect(0, 0, 128, 128);
+            // Star flame spikes.
+            fg.globalCompositeOperation = 'lighter';
+            for (var s = 0; s < 7; s++) {
+              var ang = s * 1.13 + .2, len = 44 + (s % 3) * 13, wid = 5 + (s % 2) * 2.5;
+              fg.save(); fg.translate(64, 64); fg.rotate(ang);
+              var sg = fg.createLinearGradient(0, 0, len, 0);
+              sg.addColorStop(0, 'rgba(255,242,190,.95)'); sg.addColorStop(.6, 'rgba(255,164,64,.6)'); sg.addColorStop(1, 'rgba(255,120,30,0)');
+              fg.fillStyle = sg; fg.beginPath(); fg.moveTo(0, -wid); fg.lineTo(len, 0); fg.lineTo(0, wid); fg.closePath(); fg.fill(); fg.restore();
+            }
+            var flashTex = new THREE.CanvasTexture(flashCanvas); flashTex.encoding = THREE.sRGBEncoding;
+            var flashGroup = new THREE.Group();
+            var flashMat = new THREE.MeshBasicMaterial({ map: flashTex, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide });
+            var pA = new THREE.Mesh(new THREE.PlaneGeometry(0.098, 0.098), flashMat);
+            var pB = new THREE.Mesh(new THREE.PlaneGeometry(0.082, 0.082), flashMat.clone()); pB.rotation.y = Math.PI / 2;
+            var pC = new THREE.Mesh(new THREE.PlaneGeometry(0.082, 0.082), flashMat.clone()); pC.rotation.x = Math.PI / 2;
+            pA.renderOrder = pB.renderOrder = pC.renderOrder = 8;
+            flashGroup.add(pA, pB, pC);
+            flashGroup.position.copy(muzzleLocal); flashGroup.position.z -= 0.003;
+            flashGroup.visible = false;
+            pistol.add(flashGroup);
+            mount.userData.flash = flashGroup;
+            mount.userData.flashFront = pA; mount.userData.flashSideA = pB; mount.userData.flashSideB = pC;
+
+            muzzleLight.position.copy(muzzleLocal);
+            pistol.add(muzzleLight);
+            done(null, mount);
+          } catch (e) { done(e); }
+        }, function (err) { done(err || new Error('GLTF parse failed')); });
+      } catch (e) { done(e); }
+    }
+
+    /* ---------------------------------------------------------------- *
+     * App state + simulation
+     * ---------------------------------------------------------------- */
+    var app = {
+      time: 0, lastTs: 0, frozen: false,
+      walking: false, walkBlend: 0, stride: 0, weight: 0, sway: 0, bob: 0,
+      drawTarget: 1, draw: 1, kick: 0, flash: 0, flashDuration: 0.105,
+      reloading: false, reloadElapsed: 0, reloadProgress: 0, reloadHold: false, reloadHoldValue: 0,
+      ammo: 15, shots: 0,
+      viewMode: 'hero',
+      orbit: { az: 0.50, el: 0.28, dist: 0.60 },
+      hud: true,
+      lastHudPoll: 0
+    };
+    api.app = app;
+
+    var rig = null, mountRef = null;
+    var INSPECT_PRESETS = {
+      closeup: { az: 0.48, el: 0.27, dist: 0.62, label: 'Hands / rear-right' },
+      support: { az: -2.48, el: 0.20, dist: 0.66, label: 'Support / front-left' },
+      side: { az: 1.42, el: 0.05, dist: 0.60, label: 'Grip / right side' }
+    };
+    var inspectOrder = ['closeup', 'support', 'side'];
+
+    function stopReload() {
+      app.reloading = false; app.reloadHold = false; app.reloadElapsed = 0; app.reloadProgress = 0; app.ammo = 15;
+    }
+    function cancelActionsFor(except) {
+      if (except !== 'walk') app.walking = false;
+      if (except !== 'draw') app.drawTarget = 1;
+      if (except !== 'reload') stopReload();
+    }
+
+    function fire() {
+      if (!rig || !api.ready) return;
+      if (app.reloading) return;
+      if (app.drawTarget < 0.5) return;
+      app.shots++;
+      app.ammo = Math.max(0, app.ammo - 1);
+      app.kick = 1.0;
+      app.flash = app.flashDuration;
+      if (app.walking) app.walking = false;
+    }
+    function startReload() {
+      if (!rig || !api.ready) return;
+      app.walking = false; app.drawTarget = 1;
+      app.reloading = true; app.reloadElapsed = 0; app.reloadProgress = 0; app.reloadHold = false;
+    }
+    function resetAll() {
+      if (!rig) return;
+      app.time = 0; app.walking = false; app.walkBlend = 0; app.stride = 0; app.weight = 0; app.sway = 0; app.bob = 0;
+      app.drawTarget = 1; app.draw = 1; app.kick = 0; app.flash = 0; app.ammo = 15; app.shots = 0;
+      stopReload();
+      rig.reset();
+      app.viewMode = 'hero';
+      document.body.classList.remove('inspect');
+      refreshButtons();
+    }
+
+    function stepSim(dt) {
+      if (!rig || !api.ready) return;
+      dt = Math.max(0, Math.min(0.15, dt));
+      // Sub-step so deceleration at low frame rates keeps wall-clock animation timing
+      // (reload still lasts ~1.5s) without destabilising the rig springs.
+      var n = Math.max(1, Math.ceil(dt / 0.025));
+      var h = dt / n;
+      for (var i = 0; i < n; i++) stepSimInner(h);
+    }
+
+    function stepSimInner(dt) {
+      if (!rig || !api.ready) return;
+      dt = Math.max(0, Math.min(0.05, dt));
+      app.time += dt;
+
+      // Walk stub mirrors the main game's motionRig inputs.
+      if (app.reloading && !app.reloadHold) { app.walking = false; }
+      var targetW = app.walking ? 1 : 0;
+      app.walkBlend += (targetW - app.walkBlend) * (1 - Math.exp(-dt * 6.5));
+      if (app.walkBlend < 0.002) app.walkBlend = 0;
+      app.weight = app.walkBlend;
+      if (app.walkBlend > 0.01) app.stride += dt * 8.4 * (0.55 + 0.45 * app.walkBlend);
+      app.stride = app.stride % (Math.PI * 20);
+      app.sway = app.walking ? Math.sin(app.stride) * 0.62 * app.walkBlend : Math.sin(app.time * 0.7) * 0.05;
+      app.bob = 0.0035 * Math.sin(app.time * 2.2) + 0.011 * app.walkBlend * Math.cos(app.stride * 2);
+
+      // Draw smoothing (the rig also applies its own soft handle).
+      app.draw += (app.drawTarget - app.draw) * (1 - Math.exp(-dt * 8.5));
+      if (Math.abs(app.drawTarget - app.draw) < 0.001) app.draw = app.drawTarget;
+
+      // Recoil and muzzle flash decay.
+      app.kick *= Math.exp(-dt * 11);
+      if (app.kick < 0.0005) app.kick = 0;
+      app.flash = Math.max(0, app.flash - dt);
+
+      // Reload timing.
+      if (app.reloading) {
+        if (app.reloadHold) {
+          app.reloadProgress = app.reloadHoldValue;
+          app.reloadElapsed = app.reloadHoldValue * 1.5;
+        } else {
+          app.reloadElapsed += dt;
+          app.reloadProgress = Math.min(1, app.reloadElapsed / 1.5);
+          if (app.reloadProgress >= 1) {
+            // One extra frame at progress=1 lets the rig settle exactly onto the grip.
+            app.reloading = false; app.reloadElapsed = 0; app.ammo = 15;
+          }
+        }
+      }
+
+      var aspect = window.innerWidth / Math.max(1, window.innerHeight);
+      var input = {
+        draw: app.draw,
+        reloading: app.reloading,
+        reloadProgress: app.reloadProgress,
+        kick: app.kick,
+        sway: app.sway,
+        bob: app.bob,
+        weight: app.walkBlend,
+        stride: app.stride,
+        aspect: aspect,
+        low: 0
+      };
+      rig.update(dt, input);
+
+      // Muzzle flash visuals.
+      if (mountRef) {
+        var flashObj = mountRef.userData.flash;
+        if (flashObj) {
+          flashObj.visible = app.flash > 0;
+          if (flashObj.visible) {
+            var k = app.flash / app.flashDuration;
+            var f1 = mountRef.userData.flashFront;
+            var s1 = mountRef.userData.flashSideA, s2 = mountRef.userData.flashSideB;
+            f1.rotation.z = (app.shots * 2.13 + 0.4) % (Math.PI * 2);
+            s1.rotation.x = (app.shots * 1.7) % (Math.PI * 2);
+            s2.rotation.z = (app.shots * 2.9) % (Math.PI * 2);
+            var sc = 0.72 + 0.5 * (1 - k);
+            flashObj.scale.set(sc, sc, sc);
+            flashObj.children.forEach(function (m) { m.material.opacity = Math.min(1, k * 2.0); });
+            muzzleLight.intensity = 2.7 * k;
+          } else {
+            muzzleLight.intensity = 0;
+          }
+        }
+      }
+    }
+
+    function updateInspectCamera() {
+      if (!rig) return;
+      rig.root.updateMatrixWorld(true);
+      var target = rig.gunSocket.localToWorld(new THREE.Vector3(0.0, -0.055, 0.01));
+      var o = app.orbit;
+      var ce = Math.cos(o.el);
+      inspectCamera.position.set(
+        target.x + Math.sin(o.az) * ce * o.dist,
+        target.y + Math.sin(o.el) * o.dist,
+        target.z + Math.cos(o.az) * ce * o.dist
+      );
+      inspectCamera.up.set(0, 1, 0);
+      inspectCamera.lookAt(target);
+      inspectCamera.fov = 30;
+      inspectCamera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
+      inspectCamera.near = 0.02; inspectCamera.far = 8;
+      inspectCamera.updateProjectionMatrix();
+      inspectCamera.updateMatrixWorld(true);
+    }
+
+    function activeCamera() { return app.viewMode === 'hero' ? heroCamera : inspectCamera; }
+
+    function render() {
+      if (!api.ready) return;
+      var w = window.innerWidth, h = window.innerHeight;
+      if (app.viewMode === 'hero') {
+        renderer.setClearColor(0x0c0b08, 1);
+        renderer.clear();
+        renderer.render(bgScene, heroCamera);
+        renderer.clearDepth();
+        renderer.render(viewScene, heroCamera);
+      } else {
+        updateInspectCamera();
+        renderer.setClearColor(0x0b0e13, 1);
+        renderer.clear(true, true, true);
+        renderer.render(viewScene, inspectCamera);
+      }
+    }
+
+    /* ---------------------------------------------------------------- *
+     * UI
+     * ---------------------------------------------------------------- */
+    var btnIdle = $('[data-action="idle"]'), btnWalk = $('[data-action="walk"]');
+    var btnDraw = $('[data-action="draw"]'), btnFire = $('[data-action="fire"]');
+    var btnReload = $('[data-action="reload"]'), btnReset = $('[data-action="reset"]');
+    var btnHud = $('[data-action="hud"]'), btnInspect = $('[data-action="inspect"]');
+    var tGrip = $('#t-grip'), tDraw = $('#t-draw'), tKick = $('#t-kick'), tReload = $('#t-reload');
+    var bGrip = $('#b-grip'), bDraw = $('#b-draw'), bKick = $('#b-kick'), bReload = $('#b-reload');
+    var modeText = $('#mode-text'), modePill = $('#mode-pill');
+
+    function refreshButtons() {
+      if (!rig) return;
+      var s = rig.getState();
+      btnIdle.classList.toggle('active', !app.walking && app.drawTarget > 0.5 && !app.reloading && s.draw > 0.65);
+      btnWalk.classList.toggle('active', app.walking);
+      btnDraw.classList.toggle('active', app.drawTarget < 0.5);
+      btnReload.classList.toggle('active', app.reloading);
+      btnHud.classList.toggle('active', app.hud);
+      btnInspect.classList.toggle('active', app.viewMode !== 'hero');
+      var modeLabel = app.viewMode === 'hero' ? 'HERO' : (INSPECT_PRESETS[app.viewMode] ? INSPECT_PRESETS[app.viewMode].label.split(' / ')[0].toUpperCase() : app.viewMode.toUpperCase());
+      btnInspect.innerHTML = '<span class="key">V</span>Inspect: ' + modeLabel;
+    }
+
+    function updateUI(force) {
+      if (!rig) return;
+      var s = rig.getState();
+      var now = performance.now();
+      if (!force && now - app.lastHudPoll < 70) return;
+      app.lastHudPoll = now;
+      // Telemetry.
+      var gripPct = Math.round(s.leftGripBlend * 100);
+      tGrip.textContent = app.reloading ? (gripPct + '%') : (gripPct >= 99 ? 'LOCKED' : gripPct + '%');
+      tGrip.className = 'v ' + (gripPct > 92 ? 'good' : 'warn');
+      bGrip.style.width = gripPct + '%';
+      var drawTxt = app.drawTarget > 0.5 ? (s.draw > 0.97 ? 'READY' : 'RAISING') : (s.draw < 0.03 ? 'LOWERED' : 'LOWERING');
+      tDraw.textContent = drawTxt;
+      tDraw.className = 'v' + (s.draw > 0.97 && app.drawTarget > 0.5 ? ' good' : (app.drawTarget < 0.5 ? ' warn' : ''));
+      bDraw.style.width = Math.round(Math.max(0, Math.min(1, s.draw)) * 100) + '%';
+      var kickVal = Math.min(1, Math.abs(s.kick));
+      tKick.textContent = kickVal.toFixed(2);
+      tKick.className = 'v' + (kickVal > 0.55 ? ' hot' : (kickVal > 0.12 ? ' warn' : ''));
+      bKick.style.width = Math.round(kickVal * 100) + '%';
+      bKick.style.background = kickVal > 0.55 ? 'var(--danger)' : (kickVal > 0.12 ? 'var(--amber)' : 'var(--teal)');
+      var relTxt = 'STANDBY', relPct = 0, relCls = '';
+      if (app.reloading) {
+        relPct = Math.round(app.reloadProgress * 100);
+        if (app.reloadHold) relTxt = 'HOLD ' + relPct + '%';
+        else if (app.reloadProgress < 0.11) relTxt = 'TILT';
+        else if (app.reloadProgress < 0.34) relTxt = 'MAG OUT';
+        else if (app.reloadProgress < 0.565) relTxt = 'FRESH MAG';
+        else if (app.reloadProgress < 0.65) relTxt = 'SEATING';
+        else if (app.reloadProgress < 0.90) relTxt = 'RACKING';
+        else relTxt = 'SETTLING';
+        relCls = 'warn';
+      } else if (s.leftGripBlend < 0.97) { relTxt = 'RETURNING'; relPct = Math.round(s.leftGripBlend * 100); relCls = 'warn'; }
+      tReload.textContent = relTxt;
+      tReload.className = 'v ' + relCls;
+      bReload.style.width = relPct + '%';
+      bReload.style.background = relCls === 'warn' ? 'var(--amber)' : 'var(--teal)';
+
+      // Mode pill.
+      var txt, amber = false;
+      if (app.viewMode !== 'hero') {
+        txt = 'Inspect · ' + (INSPECT_PRESETS[app.viewMode].label) + ' · ' + app.orbit.dist.toFixed(2) + ' m'; amber = true;
+      } else if (app.reloading) {
+        txt = 'Reload choreography · ' + relTxt.toLowerCase() + ' · ' + relPct + '%'; amber = true;
+      } else if (s.leftGripBlend < 0.97) {
+        txt = 'Left support returning to grip'; amber = true;
+      } else if (app.drawTarget < 0.5 || s.draw < 0.5) {
+        txt = 'Weapon lowered · arms below frame'; amber = true;
+      } else if (app.walking || app.walkBlend > 0.15) {
+        txt = 'Two-hand grip · walk cycle'; amber = false;
+      } else if (s.kick > 0.08) {
+        txt = 'Two-hand grip · recoil impulse'; amber = true;
+      } else {
+        txt = 'Two-hand grip · idle lock'; amber = false;
+      }
+      if (modeText.textContent !== txt) modeText.textContent = txt;
+      modePill.classList.toggle('amber', amber);
+      refreshButtons();
+    }
+
+    function bindUI() {
+      btnIdle.addEventListener('click', function () {
+        app.walking = false; app.drawTarget = 1;
+        if (app.reloadHold) stopReload();
+      });
+      btnWalk.addEventListener('click', function () {
+        if (app.reloading) stopReload();
+        app.walking = !app.walking; app.drawTarget = 1;
+      });
+      btnDraw.addEventListener('click', function () {
+        app.walking = false; if (app.reloading) stopReload();
+        app.drawTarget = app.drawTarget > 0.5 ? 0 : 1;
+      });
+      btnFire.addEventListener('click', function () { fire(); });
+      btnReload.addEventListener('click', function () { if (!app.reloading) startReload(); });
+      btnReset.addEventListener('click', function () { resetAll(); });
+      btnHud.addEventListener('click', function () {
+        app.hud = !app.hud; document.body.classList.toggle('hide-hud', !app.hud);
+      });
+      btnInspect.addEventListener('click', cycleInspect);
+    }
+    function cycleInspect() {
+      if (app.viewMode === 'hero') {
+        setInspect('closeup');
+      } else {
+        var i = inspectOrder.indexOf(app.viewMode);
+        if (i < 0 || i >= inspectOrder.length - 1) setInspect(null);
+        else setInspect(inspectOrder[i + 1]);
+      }
+    }
+    function setInspect(mode) {
+      if (!mode || mode === 'hero') {
+        app.viewMode = 'hero'; document.body.classList.remove('inspect');
+      } else {
+        if (!INSPECT_PRESETS[mode]) mode = 'closeup';
+        app.viewMode = mode;
+        var p = INSPECT_PRESETS[mode];
+        app.orbit.az = p.az; app.orbit.el = p.el; app.orbit.dist = p.dist;
+        document.body.classList.add('inspect');
+      }
+      refreshButtons();
+      updateUI(true);
+    }
+
+    window.addEventListener('keydown', function (e) {
+      if (e.repeat) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      var k = e.code;
+      if (k === 'Digit1') btnIdle.click();
+      else if (k === 'Digit2') btnWalk.click();
+      else if (k === 'Digit3') btnDraw.click();
+      else if (k === 'Digit4' || k === 'KeyF' || k === 'Space') { e.preventDefault(); fire(); }
+      else if (k === 'Digit5') { e.preventDefault(); btnReload.click(); }
+      else if (k === 'KeyR') btnReset.click();
+      else if (k === 'KeyH') btnHud.click();
+      else if (k === 'KeyV') cycleInspect();
+    });
+
+    // Inspect drag / wheel orbit.
+    var dragging = false, lastX = 0, lastY = 0, downOnCanvas = false;
+    canvas.addEventListener('pointerdown', function (e) {
+      if (app.viewMode === 'hero') {
+        if (e.button === 0 || e.pointerType === 'touch') { downOnCanvas = true; }
+        return;
+      }
+      dragging = true; lastX = e.clientX; lastY = e.clientY;
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    canvas.addEventListener('pointermove', function (e) {
+      if (!dragging || app.viewMode === 'hero') return;
+      var dx = e.clientX - lastX, dy = e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY;
+      app.orbit.az -= dx * 0.006;
+      app.orbit.el = Math.max(-0.9, Math.min(1.15, app.orbit.el + dy * 0.005));
+    });
+    function endDrag(e) {
+      if (dragging) { dragging = false; return; }
+      if (downOnCanvas && e && e.type === 'pointerup') { downOnCanvas = false; fire(); }
+      downOnCanvas = false;
+    }
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', endDrag);
+    canvas.addEventListener('wheel', function (e) {
+      if (app.viewMode === 'hero') return;
+      e.preventDefault();
+      app.orbit.dist = Math.max(0.32, Math.min(1.05, app.orbit.dist * (1 + Math.sign(e.deltaY) * 0.07)));
+    }, { passive: false });
+
+    /* ---------------------------------------------------------------- *
+     * Debug / verification API
+     * ---------------------------------------------------------------- */
+    api.fire = fire;
+    api.startReload = startReload;
+    api.reset = resetAll;
+    api.setInspect = setInspect;
+    api.cycleInspect = cycleInspect;
+    api.setHud = function (v) { app.hud = !!v; document.body.classList.toggle('hide-hud', !app.hud); };
+    api.setWalking = function (v) { app.walking = !!v; if (app.walking) { app.drawTarget = 1; if (app.reloading) stopReload(); } };
+    api.setDrawTarget = function (v) { app.drawTarget = v ? 1 : 0; };
+    api.freeze = function (v) { app.frozen = !!v; };
+    api.advance = function (seconds, steps) {
+      if (!api.ready) return;
+      var n = Math.max(1, Math.min(600, steps || Math.ceil(seconds * 60)));
+      var dt = seconds / n;
+      for (var i = 0; i < n; i++) stepSim(dt);
+      updateUI(true);
+    };
+    api.setReloadPhase = function (p) {
+      if (p === null || p === undefined) { app.reloadHold = false; return; }
+      app.walking = false; app.drawTarget = 1; app.draw = 1;
+      app.reloading = true; app.reloadHold = true; app.reloadHoldValue = Math.max(0, Math.min(0.999, p));
+      app.reloadProgress = app.reloadHoldValue; app.reloadElapsed = app.reloadHoldValue * 1.5;
+      // Let reloadMix ramp in while holding the phase.
+      var wasFrozen = app.frozen; app.frozen = true;
+      api.advance(0.32, 40);
+      app.frozen = wasFrozen;
+    };
+    api.setOrbit = function (az, el, dist) {
+      if (az !== undefined) app.orbit.az = az;
+      if (el !== undefined) app.orbit.el = el;
+      if (dist !== undefined) app.orbit.dist = dist;
+    };
+    api.render = render;
+
+    function computeBoundsForObjects(cam, objs) {
+      // Project every vertex of visible meshes in objects using world matrices.
+      cam.updateMatrixWorld(true);
+      var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity, minZ = Infinity, any = false;
+      var v = new THREE.Vector3();
+      function consume(obj) {
+        obj.updateWorldMatrix(true, true);
+        obj.traverse(function (o) {
+          if (!o.isMesh || !o.visible) return;
+          // Check ancestor visibility.
+          var p = o.parent, vis = true;
+          while (p && p !== o.scene) { if (!p.visible) { vis = false; break; } p = p.parent; }
+          if (!vis) return;
+          var g = o.geometry;
+          if (!g || !g.attributes || !g.attributes.position) return;
+          var pa = g.attributes.position;
+          var step = Math.max(1, Math.floor(pa.count / 1200));
+          for (var i = 0; i < pa.count; i += step) {
+            v.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld);
+            var z = -v.z; // camera depth along -Z
+            if (z <= cam.near) continue;
+            v.project(cam);
+            if (!isFinite(v.x) || !isFinite(v.y)) continue;
+            var px = (v.x * 0.5 + 0.5) * window.innerWidth;
+            var py = (-v.y * 0.5 + 0.5) * window.innerHeight;
+            if (px < minX) minX = px; if (px > maxX) maxX = px;
+            if (py < minY) minY = py; if (py > maxY) maxY = py;
+            any = true;
+          }
+        });
+      }
+      objs.forEach(function (o) { if (o) consume(o); });
+      if (!any) return null;
+      return { left: +minX.toFixed(1), top: +minY.toFixed(1), right: +maxX.toFixed(1), bottom: +maxY.toFixed(1), width: +(maxX - minX).toFixed(1), height: +(maxY - minY).toFixed(1) };
+    }
+
+    api.getScreenBounds = function () {
+      if (!rig) return null;
+      viewScene.updateMatrixWorld(true);
+      heroCamera.updateMatrixWorld(true);
+      var gunObj = (mountRef && mountRef.userData.device) || mountRef || rig.gunSocket;
+      var gun = computeBoundsForObjects(heroCamera, [gunObj]);
+      var rh = computeBoundsForObjects(heroCamera, [rig.rightHand, rig.rightCuff]);
+      var lh = computeBoundsForObjects(heroCamera, [rig.leftHand, rig.leftCuff]);
+      var both = computeBoundsForObjects(heroCamera, [rig.rightHand, rig.rightCuff, rig.leftHand, rig.leftCuff]);
+      var sleeveMeshes = [rig.leftArm, rig.rightArm];
+      var sleeves = computeBoundsForObjects(heroCamera, sleeveMeshes);
+      // Combined gun + both hands and sealed cuffs.
+      var combined = computeBoundsForObjects(heroCamera, [gunObj, rig.rightHand, rig.rightCuff, rig.leftHand, rig.leftCuff]);
+      var W = window.innerWidth, H = window.innerHeight;
+      var hudTop = app.hud ? H * 0.85 : H;
+      return {
+        viewport: { width: W, height: H },
+        gun: gun, rightHand: rh, leftHand: lh, bothHands: both, combined: combined, sleeves: sleeves,
+        gunWidthPct: gun ? +(gun.width / W * 100).toFixed(1) : null,
+        hudTop: +hudTop.toFixed(1),
+        bottomPx: combined ? combined.bottom : null,
+        aboveHud: combined ? combined.bottom <= hudTop + 0.5 : null,
+        insideFrame: combined ? (combined.left >= 0 && combined.right <= W && combined.top >= 0 && combined.bottom <= H) : null,
+        inspect: app.viewMode !== 'hero'
+      };
+    };
+
+    api.getState = function () {
+      if (!rig) return { ready: false, error: api.error };
+      var rs = rig.getState();
+      var bounds = api.getScreenBounds();
+      return {
+        ready: api.ready, error: api.error,
+        viewMode: app.viewMode, hud: app.hud, frozen: app.frozen,
+        drawTarget: app.drawTarget, walking: app.walking, kickInput: app.kick, flash: app.flash,
+        reloading: app.reloading, reloadProgress: app.reloadProgress, reloadHold: app.reloadHold,
+        ammo: app.ammo, shots: app.shots,
+        rig: rs, bounds: bounds,
+        noNaN: checkNoNaN(),
+        scroll: { innerWidth: window.innerWidth, innerHeight: window.innerHeight, scrollWidth: document.documentElement.scrollWidth, scrollHeight: document.documentElement.scrollHeight }
+      };
+    };
+
+    function checkNoNaN() {
+      if (!rig) return false;
+      var ok = true;
+      rig.root.updateMatrixWorld(true);
+      rig.root.traverse(function (o) {
+        var p = o.position, q = o.quaternion, s = o.scale;
+        if (![p.x, p.y, p.z, q.x, q.y, q.z, q.w, s.x, s.y, s.z].every(isFinite)) ok = false;
+      });
+      var gs = rig.gunSocket;
+      if (![gs.position.x, gs.position.y, gs.position.z, rig.leftHand.position.x, rig.leftHand.position.y, rig.leftHand.position.z].every(isFinite)) ok = false;
+      return ok;
+    }
+
+    /* ---------------------------------------------------------------- *
+     * Resize + main loop
+     * ---------------------------------------------------------------- */
+    function onResize() {
+      var w = window.innerWidth, h = window.innerHeight;
+      renderer.setSize(w, h, false);
+      var aspect = w / Math.max(1, h);
+      heroCamera.aspect = aspect; heroCamera.updateProjectionMatrix();
+      inspectCamera.aspect = aspect; inspectCamera.updateProjectionMatrix();
+      if (api.ready) {
+        // Keep rig framing coherent immediately; the next RAF also updates it.
+        rig.update(0, { draw: app.draw, reloading: app.reloading, reloadProgress: app.reloadProgress, kick: app.kick, sway: app.sway, bob: app.bob, weight: app.walkBlend, stride: app.stride, aspect: aspect, low: 0 });
+        render();
+        updateUI(true);
+      }
+    }
+    window.addEventListener('resize', onResize);
+
+    function loop(ts) {
+      requestAnimationFrame(loop);
+      if (!api.ready) return;
+      if (!app.lastTs) app.lastTs = ts;
+      var dt = Math.min(0.15, Math.max(0, (ts - app.lastTs) / 1000));
+      app.lastTs = ts;
+      if (!app.frozen) {
+        stepSim(dt);
+        updateUI(false);
+      }
+      render();
+    }
+    requestAnimationFrame(loop);
+
+    /* ---------------------------------------------------------------- *
+     * Boot
+     * ---------------------------------------------------------------- */
+    bindUI();
+    parseGltfPistol(function (err, mount) {
+      if (err) { setError(err); return; }
+      try {
+        mountRef = mount;
+        rig = window.PistolHands.create(THREE, { mount: mount });
+        viewScene.add(rig.root);
+        api.rig = rig; api.mount = mount; api.viewScene = viewScene; api.heroCamera = heroCamera; api.inspectCamera = inspectCamera; api.renderer = renderer; api.THREE = THREE;
+        api.ready = true;
+        onResize();
+        // Initial settle so springs/arm tubes are drawn before the loading veil lifts.
+        api.advance(0.35, 24);
+        updateUI(true);
+        render();
+        loading.classList.add('done');
+        setTimeout(function () { loading.style.display = 'none'; }, 420);
+      } catch (e) { setError(e); }
+    });
+  })();
+  </script>
+</body>
+</html>

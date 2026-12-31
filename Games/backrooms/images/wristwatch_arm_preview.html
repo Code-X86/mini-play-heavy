@@ -19,6 +19,7 @@
     #distance-readout { color: #d5e3a4; }
   </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="survey_arm.js"></script>
 </head>
 <body>
   <div id="title">CAMCORDER // WRIST CHECK</div>
@@ -61,45 +62,15 @@
     baseboard.position.set(0, .075, -7.92);
     scene.add(baseboard);
 
-    const arm = new THREE.Group();
-    arm.visible = false;
-    arm.position.set(.96, -1.18, -1.05);
-    arm.rotation.set(-.05, -.04, .48);
-    camera.add(arm);
-    scene.add(camera);
-
-    const shell = new THREE.MeshStandardMaterial({ color: 0x4b514e, roughness: .42, metalness: .76 });
-    const edge = new THREE.MeshStandardMaterial({ color: 0x92968a, roughness: .34, metalness: .86 });
-    const dark = new THREE.MeshStandardMaterial({ color: 0x181b19, roughness: .7, metalness: .54 });
-    const strap = new THREE.MeshStandardMaterial({ color: 0x292b27, roughness: .92, metalness: .08 });
-    const box = (w, h, d, x, y, z, material) => {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
-      mesh.position.set(x, y, z);
-      arm.add(mesh);
-      return mesh;
-    };
-
-    // A single block forearm with the proximal end extending beyond the frame.
-    box(.31, .90, .22, 0, -.015, 0, shell);
-    box(.255, .68, .035, 0, -.025, .128, dark);
-    box(.035, .72, .025, -.165, -.015, .10, edge);
-    box(.035, .72, .025, .165, -.015, .10, edge);
-    for (const y of [-.34, .29]) box(.35, .055, .25, 0, y, .015, edge);
-
-    // The watch is strapped around the narrow wrist end; its face points back at the camera.
-    box(.36, .07, .27, 0, .285, .02, strap);
-    box(.36, .07, .27, 0, .405, .02, strap);
-    box(.235, .21, .045, 0, .345, .155, dark);
-    box(.18, .155, .012, 0, .345, .184, edge);
     const watchCanvas = document.createElement('canvas');
     watchCanvas.width = 256;
     watchCanvas.height = 128;
     const watchContext = watchCanvas.getContext('2d');
     const watchTexture = new THREE.CanvasTexture(watchCanvas);
     watchTexture.encoding = THREE.sRGBEncoding;
-    const watchFace = new THREE.Mesh(new THREE.PlaneGeometry(.164, .108), new THREE.MeshBasicMaterial({ map: watchTexture, toneMapped: false }));
-    watchFace.position.set(0, .345, .193);
-    arm.add(watchFace);
+    const arm = SurveyArm.create(watchTexture);
+    camera.add(arm);
+    scene.add(camera);
 
     let lastSecond = -1;
     let lastGlitchBucket = -1;
@@ -177,10 +148,7 @@
       const target = inspecting ? 1 : 0;
       inspectAmount += (target - inspectAmount) * .09;
       const t = inspectAmount;
-      arm.position.set(.96 - .78 * t, -1.18 + .78 * t, -1.05 + .20 * t);
-      arm.rotation.set(-.05 - .10 * t, -.04 + .05 * t, .48 - .20 * t);
-      arm.scale.setScalar(.98 + .08 * t);
-      arm.visible = inspecting || t > .015;
+      SurveyArm.pose(arm,t,camera.aspect,0,0,0,0,0,.66*(1-t));
       camera.rotation.x = -.55 * t;
       camera.rotation.y = .24 * t;
       camera.rotation.z = -.035 * t;

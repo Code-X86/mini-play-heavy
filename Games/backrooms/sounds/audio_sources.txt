@@ -39,3 +39,90 @@ Suggested credit: Library of Congress, National Jukebox / Citizen DJ.
 Footsteps (source provided in Downloads): freesound_community-footsteps_1-30138.mp3. Extracted two distinct steps from the recording at 3.28s and 3.84s, normalized and faded to 0.26s/0.28s clips. Source is retained as sounds/footsteps_source.mp3.
 Assets: footstep_a.mp3 and footstep_b.mp3 alternate at floor level, 0.34m ahead and slightly to either side of the player. They are decoded from embedded AudioBuffers and routed through the active camcorder mic filter; the embedded data is in sounds/footstep_buffers.js, so this works from file:// without CORS.
 Each step is 0.26-0.28 seconds, loudness matched, and allowed to finish before the next step can start. The extra *_mic.mp3 renders are retained as inspection/reference files and are not used by the game.
+
+----------------------------------------------------------------
+Other bundled audio (non-radio-log assets)
+----------------------------------------------------------------
+Monster sound effects: generated with ElevenLabs Sound Effects / Text to Sound (model eleven_text_to_sound_v3).
+  sounds/monster/alert.mp3, creak.mp3, jump.mp3, land.mp3, step.mp3, stun.mp3: raw takes in temp backrooms-elevenlabs-rebar.
+  sounds/monster/idle-1..8.mp3, step-1..3.mp3, land-1..2.mp3, creak-1..2.mp3, alert-1..2.mp3, jump-1.mp3, stun-1.mp3:
+  raw takes in temp backrooms-sfx; processed, normalised and embedded in sounds/rebar_recordings.js.
+  sounds/monster/voice-recover.mp3, voice-search.mp3, voice-spot.mp3: creature voice lines generated with ElevenLabs
+  Text to Speech (model eleven_v4); raw takes recover, search, spot in temp backrooms-expansion-voices.
+
+Player voice lines (sounds/player/*.mp3, excluding footsteps and breathing): generated with ElevenLabs Text to Speech
+(model eleven_v4) from bracketed performance-direction prompts in three voice sessions:
+  backrooms-hazmat-voice ....... caught-breath, chase, door, empty, hurt, lamp, ready, rewind, sip, stun, tape, taser, tired-a, tired-b, water
+  backrooms-expansion-voices ... first-mark, first-wound, found-sign, get-bearing, lost-contact
+  backrooms-door-dialogue ..... backoff, peek, watch
+Raw takes are kept in the matching temp folders where present.
+
+Player wet-carpet footsteps (sounds/player/footsteps/footstep_1..6.mp3, embedded in sounds/footstep_buffers.js):
+  generated with ElevenLabs Sound Effects (eleven_text_to_sound_v3); raw takes footstep-1..6 in temp backrooms-sfx.
+
+Player breathing (sounds/player/breathing/breath-1..4.mp3, yawn.mp3): generated with ElevenLabs Sound Effects
+  (eleven_text_to_sound_v3); raw takes in temp backrooms-elevenlabs-breaths.
+
+Gramophone camcorder fallback library (sounds/camcorder/): lower-bitrate copies of the same 15 public-domain Library of
+  Congress tracks listed above plus tonearm_drop.mp3, used when the game runs from file://.
+sounds/camcorder_mic_hiss.mp3: 10-second mic preamp noise bed (see the "Mic texture" entry above: "Analog VHS Tape Hum"
+  by jacobzeier, CC0 1.0).
+sounds/zoom_in.mp3: see the "Camera Lens Zoom Motor" entry above (sheepfilms, CC0 1.0).
+
+Ambient beds (sounds/ambient/*.mp3): ten bundled 2-minute (120 s) mono MP3 tracks used as the level ambience rotation:
+  Abandoned Office, Between Elevators, Camera Room, Dreamcore Hallway, Empty Mall, Endless Corridors, Flickering Lights,
+  Infinite Stairs, Parking Garage, Uncanny Silence. Their original source and license are not recorded in the project
+  files or build notes; they are bundled as shipped.
+sounds/i_see_you_voice.mp3: bundled "I SEE YOU." line for the anomaly television; no source or generation record was
+  kept in the project files.
+
+----------------------------------------------------------------
+Radio Logs — Channel Four (replaces the 54 diary tapes; updated 2026-12-18)
+----------------------------------------------------------------
+All 54 previous single-voice diary tapes in sounds/tapes were retired and replaced by an eight-episode,
+multi-voice radio-log season. Episode files:
+  radio-log-01-channel-four.mp3, radio-log-02-first-mark.mp3, radio-log-03-run.mp3,
+  radio-log-04-roll-call.mp3, radio-log-05-bennett-alone.mp3, radio-log-06-voice-on-channel-four.mp3,
+  radio-log-07-the-wall-that-counts.mp3, radio-log-08-last-broadcast.mp3
+
+Dialogue: generated with ElevenLabs Text to Speech (model eleven_v4) from original scripts using bracketed
+performance directions such as [whispering], [crying softly], [screaming], [shaky breath] and
+[eerie calm, static-like delivery]. Five fixed ElevenLabs voice-library voices:
+  Rhea Mercer (team lead) ......... EXAVITQu4vr4xnSDxMaL  (Sarah - Mature, Reassuring, Confident)
+  Devon "Dev" Okafor (comms tech) . iP95p4xoKVk53GoZ742B  (Chris - Charming, Down-to-Earth)
+  Simone Adeyemi (cartographer) ... XrExE9yKIg1WjnnlVkGX  (Matilda - Knowledgeable, Professional)
+  Bennett Shaw (documentarian) .... bIHbv24MWmeRgasZH58o  (Will - Relaxed Optimist)
+  Priya Raman (medic/runner) ...... zMpLkQsoxcWvAn6fKm5M  (Mia - Warm and Confident)
+Each character keeps one voice across all eight episodes; speaker names are never part of the TTS prompt.
+
+Custom sound effects: generated with ElevenLabs Text to Sound (model eleven_text_to_sound_v3):
+  group sprint on damp carpet (2 takes), single-person sprint, rebar-creature roar, shriek, growl,
+  heavy rebar drag, steel fire-door slam, frantic door pounding, service door forced open,
+  two-way radio static burst, three hollow knocks from inside a wall, metal cart crash, tension drone,
+  scratching on wallpaper, heavy creature footsteps behind a wall, fluorescent light buzz.
+
+Reused local layers (unaltered): sounds/monster/creak-1.mp3 and creak-2.mp3; sounds/player/footsteps/footstep_1..6.mp3;
+sounds/player/breathing/breath-1..4.mp3; sounds/footstep_a.mp3 and footstep_b.mp3; the tape lead-in/tail hiss
+templates (lead-template.wav, tail-hiss.wav); and the earlier local ElevenLabs SFX bank takes footstep-1..6,
+creak-1..3, step-1..3, land-1..2.
+
+Mixing and mastering: custom Python (numpy/scipy) and ffmpeg; radio-band voice processing, tape wow/flutter,
+synthesized fluorescent hum and room tone, sidechain ducking, 44.1 kHz mono, 96 kbps MP3 (libmp3lame).
+Metadata and timed captions for the tape player are in sounds/level_zero_tapes.js.
+
+Revision 2026-12-18: Radio Log 04, line e04-17 (Dev's reply after the mimic's "I'm fine") was re-voiced with the same
+voice and model to fix a story contradiction; the other seven episode MP3s are unchanged and only Radio Log 04's
+duration and the captions from e04-17 onward changed.
+
+----------------------------------------------------------------
+Sound effects (sounds/effects.js)
+----------------------------------------------------------------
+Built by sounds/tools/render_effects.py from physical models: resonating air bubbles for water, damped modes for wood,
+metal, glass and tile, stick-slip friction for hinges and scraping, and calculated room echoes. No third-party samples.
+Edits of files already listed above:
+  breath, gone ........ sounds/player/breathing/breath-1..4.mp3
+  overhead ............ sounds/footsteps_source.mp3
+  growl, bite, seize .. sounds/monster/idle-1, idle-5, alert, alert-1, alert-2
+  voice ............... sounds/monster/voice-search.mp3 (cut up, reversed, telephone band)
+Steps in the Poolrooms are generated in the browser (playPoolStep); the takes wetstep and wade are not played.
+Recordings placed in sounds/recorded/ replace an effect; add their source here.
