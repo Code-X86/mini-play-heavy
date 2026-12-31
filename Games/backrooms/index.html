@@ -1507,12 +1507,12 @@
     </div>
 
     <!-- The menu and what its scenes need. menu.js loads the game itself when it is wanted. -->
-    <script src="images/options.js"></script>
-    <script src="images/saves.js"></script>
-    <script src="images/rebar_monster.js"></script>
-    <script src="images/listener.js"></script>
-    <script src="images/menu_scenes.js"></script>
-    <script src="images/menu.js"></script>
+    <script>
+        // Every script carries the date of this page, so that a browser never mixes files of two versions.
+        for (const name of ['options', 'saves', 'rebar_monster', 'listener', 'menu_scenes', 'menu']) {
+            document.write('<script src="images/' + name + '.js?' + (Date.parse(document.lastModified) || 0) + '"><\/script>');
+        }
+    </script>
 </body>
 </html>
 

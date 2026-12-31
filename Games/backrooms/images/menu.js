@@ -2,6 +2,7 @@
 // The game is fetched when MAIN GAME or GAMES is chosen, and starts when one of them is begun.
 const Menu = (() => {
   'use strict';
+  const VERSION = new URL(document.currentScript.src).search;   // see the end of the page
   const CDN = 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/';
   // In this order, because each builds on those before it.
   const SCRIPTS = [
@@ -38,7 +39,7 @@ const Menu = (() => {
   function script(address) {
     return new Promise((done, failed) => {
       const tag = document.createElement('script');
-      tag.src = address;
+      tag.src = address.startsWith('https:') ? address : address + VERSION;
       tag.async = false;
       tag.onload = () => { loaded++; sync(); done(); };
       tag.onerror = () => failed(new Error(address.split('/').pop() + ' COULD NOT BE LOADED'));
